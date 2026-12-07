@@ -28,6 +28,7 @@ Deploy = push to `main`. GitHub Pages serves the repo root (branch `main`, folde
 | `core.js` | Shared schedule logic with no page code: whole-day dates, rotation, holidays, school calendar, who has the kids, handoff times. Exposed as `window.KTCore`; each page calls `KTCore.schedule(st)` with its own state. Loaded before `app.js` |
 | `app.js` | Page logic for both pages: rendering, loading, saving, events. One IIFE; `PAGE` switches family vs admin. Uses `core.js` for the schedule |
 | `acts.js` | Shared read-only activities drawing, exposed as `window.KTActs`: reads the activities part of the payload (kids, places, teams, events, comments, log), arrive-by and leave-by times, calendar markers, the Activities panel, pack lists, Recent changes and "what's new" lines. Loaded after `core.js` on all three pages. Saves nothing |
+| `agree.js` | The Agreement view, exposed as `window.KTAgree`: the holidays for one school year with dates (2026-27 / 2027-28 switch), regular-week rules and the odd/even holiday rules table. Fixed rule text plus dates from the page's own schedule and school calendar. Reads and saves nothing. Loaded on `index.html` and `admin.html`, after `acts.js` |
 | `editor.js` | Shared by the two signed-in pages, exposed as `window.KTEditor`: the email and password sign-in card and the "Text an update?" sheet (send-to list from the `contacts` table, falling back to `config.js`). Loaded on `admin.html` and `activities.html`, and on demand by the signed-in home on `index.html` |
 | `activities.html` | Activities page markup (`<body data-page="activities">`), signed in as `admin` or `parent`. Loads the same pinned supabase-js script tag as `admin.html` |
 | `import.js` | Pure reading code for "Paste a list" and "Calendar file" on the Activities page, exposed as `window.KTImport`: list and .ics parsing, duplicate and moved matching, headline wording, the photo helper request. No page access, no database, takes today as an argument. Loaded on `activities.html` only, before `activities.js` |
@@ -42,7 +43,7 @@ Deploy = push to `main`. GitHub Pages serves the repo root (branch `main`, folde
 
 No build step, no framework, no npm. Plain HTML, CSS and JS.
 
-**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=17`.
+**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=18`.
 
 ## How the schedule works
 
@@ -52,7 +53,7 @@ All dates are handled as whole-day numbers (`toNum`, `toStr` in core.js) to avoi
 
 1. **A logged switch** (row in `swaps`) wins.
 2. **A holiday period** from the custody agreement.
-3. **The week on, week off rotation.** Anchor `2026-10-02` (a Friday) starts one of Heather's weeks. Weeks run Friday through Thursday and alternate Heather, Brett.
+3. **The week on, week off rotation.** Anchor `2026-10-02` (a Friday) starts one of Heather's weeks. Weeks run Friday through Thursday and alternate Heather, Brett. **The rotation restarts every January with Heather's week** on the first Friday on or after the day school resumes after Christmas (`xmR`), per the agreement's Recommencement clause (Heather's decision, 2026-12-07). The nights between school resuming and that Friday count as the week before it, so Brett's. A year with no Christmas dates keeps alternating from the last restart.
 
 Holders: `me` (Heather), `co` (Brett), `grandma` (Grandma, Heather's mom), `other` (someone else, name stored in `caregiver`).
 
@@ -60,7 +61,7 @@ Holders: `me` (Heather), `co` (Brett), `grandma` (Grandma, Heather's mom), `othe
 
 | Holiday | Rule | Nights |
 |---|---|---|
-| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school in both parents' years |
+| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school in both parents' years (Heather's decision, 2026-11-19; the agreement says 6 p.m. on the last school day in Heather's years, open question as of 2026-12-07) |
 | Thanksgiving | Brett in odd years, Heather in even years | School dismissal through the night before school resumes |
 | Christmas | Odd years: Heather first part, Brett second. Even years reverse | First part: dismissal through Dec 25 (handoff 2 p.m. Dec 26). Second part: Dec 26 through the night before school resumes |
 | Mother's Day weekend | Heather | Fri, Sat, Sun nights of the 2nd Sunday in May |
@@ -71,7 +72,7 @@ Other holidays override summer weeks. Holiday break dates come from the school c
 
 ### Handoffs
 
-- Regular Friday switch: after school, or 5 p.m. if there is no school that Friday.
+- Regular Friday switch: after school, or 5:30 p.m. if there is no school that Friday (the agreement's time; the tracker said 5 p.m. until 2026-12-07).
 - Holiday starts and ends use the agreement times above. One-off switches have no set time.
 - **On a handoff day, the whole day is the receiving parent's responsibility** (Heather's rule). For "am I free that day" questions, a handoff day belongs entirely to the incoming parent.
 
@@ -161,7 +162,9 @@ History (already run in her project; do not rerun 03): 01 tables and security, 0
 
 **What's new:** the phone stores the last `changed_at` it acknowledged in localStorage key `kt-seen`. First visit marks everything as seen. Switches with `updated_at` after that get a "New" dot and chip until "Got it".
 
-**Admin page:** totals card, calendar (with the same kid markers), the same Activities panel read only under the calendar, family link panel (copy, see what they see, make a new link, turn off), change log (Edit and Text per entry, shows private notes labeled "Private"), holidays and school calendar by year with an editor, rotation settings. An "Activities" button in the header opens `activities.html`, where activities are added and changed.
+**Admin page:** totals card, calendar (with the same kid markers), the same Activities panel read only under the calendar, family link panel (copy, see what they see, make a new link, turn off), change log (Edit and Text per entry, shows private notes labeled "Private"), holidays and school calendar by year with an editor, rotation settings. An "Activities" button in the header opens `activities.html`, where activities are added and changed. An "Agreement" button swaps the workspace for the Agreement view ("Back to schedule" returns).
+
+**Agreement page (Heather's decision, 2026-12-07):** a cheat sheet of the custody agreement's schedule terms, seen by everyone: the family link (switch "Schedule | Agreement"), Brett's home and Activities page ("Schedule | Activities | Agreement") and the admin page. It is a second view on the same page, kept in the address as `v=agree`; a `#e=` link returns to Schedule. Schedule terms only: no money terms, no decision-making or other parenting terms, no "who drives" line (Heather removed them). Summer weeks show once entered in the admin dates editor. Plan and audit: `docs/plan-agreement.md`.
 
 **Logging a change:** pick Heather, Brett, Grandma or Someone else (name required). Reason is one of Work, Travel, Coverage requested, Trade or other. Shared note and private note boxes. "Through" date for multi-day changes. Picking the scheduled parent on an unchanged day logs nothing.
 
