@@ -68,7 +68,10 @@ window.KTCore = (() => {
       return out;
     }
 
-    let holMap = new Map(), schoolMap = new Map(), firsts = new Map(), lasts = new Map();
+    let holMap = new Map(), schoolMap = new Map(), firsts = new Map(), lasts = new Map(), restarts = [];
+    // The weekly schedule restarts the first Friday after Christmas break with Wife's week (agreement 12(a) and Recommencement).
+    // Christmas dates live in the fall year's row, so the restart for January of y+1 comes from breaks[y].xmR (the day school resumes).
+    const restartOf = y => { const b = st.breaks[y] || {}; if (!isDate(b.xmR)) return null; const r = toNum(b.xmR); return r + ((5 - wd(r) + 7) % 7); };
     function rebuild() {
       const m = new Map(), y0 = new Date().getFullYear();
       const years = new Set(Object.keys(st.breaks).map(Number));
@@ -77,6 +80,7 @@ window.KTCore = (() => {
         for (let n = p.start; n <= p.end; n++) { const c = m.get(n); if (!c || c.key === "sum") m.set(n, { who: p.who, key: p.key }); }
       }));
       holMap = m;
+      restarts = Object.keys(st.breaks).map(Number).map(restartOf).filter(r => r != null).sort((a, b) => a - b);
       const s = new Map(); firsts = new Map(); lasts = new Map();
       Object.entries(st.breaks).forEach(([y, b]) => {
         if (isDate(b.firstDay)) firsts.set(Number(y), toNum(b.firstDay));
@@ -90,7 +94,10 @@ window.KTCore = (() => {
       schoolMap = s;
     }
     const holOn = n => holMap.get(n);   // the holiday covering day n ({ who, key }), if any
-    const rotation = n => { const wk = Math.floor((n - toNum(S().anchor)) / 7); return ((wk % 2) + 2) % 2 === 0 ? "me" : "co"; };
+    // Week on, week off from the anchor, restarting with Wife's week each January. The nights between school resuming and the
+    // restart Friday count as the week before it (Husband's), so the base switches 7 days before each restart.
+    const rotBase = n => { let base = toNum(S().anchor); for (const r of restarts) if (r > base && n >= r - 7) base = r; return base; };
+    const rotation = n => { const wk = Math.floor((n - rotBase(n)) / 7); return ((wk % 2) + 2) % 2 === 0 ? "me" : "co"; };
     const scheduled = n => { const h = holMap.get(n); return h ? h.who : rotation(n); };
     const recOf = n => st.swaps.get(toStr(n));
     const actual = n => { const r = recOf(n); return r ? r.had : scheduled(n); };
@@ -103,7 +110,7 @@ window.KTCore = (() => {
       for (const [y, l] of lasts) { const f = firsts.get(y); if (n > l && n < (f != null ? f : l + 76)) return { t: "off", l: "Summer break" }; }
       return { t: "unknown" };
     }
-    // When a handoff into day n happens. Regular Friday switch: after school, or 5 p.m. with no school.
+    // When a handoff into day n happens. Regular Friday switch: after school, or 5:30 p.m. with no school (agreement 12(a)).
     function handoffTime(n) {
       if (holderKey(n) === holderKey(n - 1)) return "";   // the kids stay where they are (a holiday can start or end inside the same parent's week): no handoff, so no time
       if (recOf(n) || recOf(n - 1)) return "";
@@ -112,6 +119,8 @@ window.KTCore = (() => {
       if (hol && (!prev || prev.key !== hol.key)) {
         if (hol.key === "xm2") return "at 2 p.m.";
         if (hol.key === "sum") return "";
+        // Spring break in Wife's (odd) years starts at 6 p.m. on the last school day (agreement; Heather's decision, 2026-12-07). Husband's years start after school.
+        if (hol.key === "spring" && hol.who === "me") return "at 6 p.m.";
         return school ? "after school" : "";
       }
       if (prev && (!hol || hol.key !== prev.key)) {
@@ -119,7 +128,7 @@ window.KTCore = (() => {
         if (prev.key === "sum") return "";
         return school ? "after school" : "";
       }
-      if (wd(n) === 5) return school ? "after school" : "at 5 p.m.";
+      if (wd(n) === 5) return school ? "after school" : "at 5:30 p.m.";
       return "";
     }
     function switchGroups(a, b) {
@@ -146,7 +155,7 @@ window.KTCore = (() => {
       return out;
     }
 
-    return { nameOf, holidayPeriods, rebuild, holOn, rotation, scheduled, recOf, actual, holderKey, schoolOn, handoffTime, switchGroups, schoolGroups };
+    return { nameOf, holidayPeriods, restartOf, rebuild, holOn, rotation, scheduled, recOf, actual, holderKey, schoolOn, handoffTime, switchGroups, schoolGroups };
   }
 
   return { DAY, pad, toNum, toStr, ymd, wd, yearOf, fmt, isDate, todayNum, thisMonth, SD, range,

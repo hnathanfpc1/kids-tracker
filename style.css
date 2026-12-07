@@ -355,16 +355,23 @@ a.btn.primary { color: var(--bg); }
 .fam-head.home { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .fam-head.home h1 { flex: 1 0 100%; }
 
-/* Page switch: "Schedule | Activities" with the current page dark, Sign out quiet and set apart */
+/* Page switch: "Schedule | Activities | Agreement" with the current page dark, Sign out quiet and set apart */
 .pagenav { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-wrap: nowrap; }
 .pageswitch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--bg); }
 .pageswitch a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 0.92rem; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .pageswitch a[aria-current="page"] { background: var(--ink); color: var(--bg); }
 .pagenav .btn.quiet { border-color: transparent; background: transparent; color: var(--muted); font-weight: 500; padding: 7px 8px; white-space: nowrap; }
 .pagenav .btn.quiet:hover { color: var(--ink); text-decoration: underline; }
+/* Three pages on a phone: tighter tabs so the switch and Sign out fit on one line at 375px */
+@media (max-width: 479px) {
+  .pagenav { gap: 6px; }
+  .pageswitch a { padding: 0 10px; font-size: 0.86rem; }
+  .pagenav .btn.quiet { padding: 7px 4px; }
+}
 @media (min-width: 900px) {
   .fam-head.home h1 { flex: 0 1 auto; }
   .pagenav { width: auto; justify-content: flex-end; gap: 22px; }
+  .fam-head:not(.home) .pagenav { justify-content: flex-start; }   /* family link: the switch sits under the title, left */
 }
 
 /* NS on phones, full words on wide screens */
@@ -382,3 +389,38 @@ a.btn.primary { color: var(--bg); }
   #newBox, #updated, .fam .foot { grid-column: 1 / -1; }
   .col-l, .col-r { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 }
+
+/* Agreement view (agree.js): family link, signed-in home and admin page */
+.ag-intro { margin: 0; color: var(--muted); }
+.ag-view { display: flex; flex-direction: column; gap: 18px; }
+.ag-cols { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+@media (min-width: 900px) { .ag-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.ag-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.ag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ag-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.ag-list li:first-child { border-top: 0; }
+.ag-what { font-weight: 600; }
+.ag-when { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
+.ag-list li.done { opacity: 0.6; }
+.ag-list li.now { background: var(--flag); margin: 0 -10px; padding: 10px; border-radius: 10px; border-top-color: transparent; }
+.ag-list li.now .ag-when, .ag-list li.now .ag-tag { color: var(--flag-ink); }
+.ag-list li.now + li { border-top-color: transparent; }
+.ag-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-left: 6px; }
+.ag-rules { display: flex; flex-direction: column; }
+.ag-r { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 11px 0; border-top: 1px solid var(--line); }
+.ag-r:first-child, .ag-hdr + .ag-r { border-top: 0; }
+.ag-hdr { display: none; }
+.ag-name { font-weight: 600; }
+.ag-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ag-k { font-size: 0.78rem; color: var(--muted); }
+.ag-time { font-size: 0.86rem; color: var(--muted); }
+.ag-who.ag-same { display: none; }
+@media (min-width: 640px) {
+  .ag-r { grid-template-columns: 1.1fr 0.8fr 0.8fr 1.6fr; gap: 10px; align-items: start; }
+  .ag-hdr { display: grid; padding-top: 0; }
+  .ag-hdr span { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .ag-k { display: none; }
+  .ag-who.ag-same { display: flex; }
+  .ag-hdr + .ag-r { border-top: 1px solid var(--line); }
+}
+.ag-plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }

@@ -1,0 +1,6 @@
+# The one finding in this repo, on purpose. config.js holds the Supabase PUBLISHABLE key, which is meant to be public
+# (the database rules, not the key, keep the data safe; see CLAUDE.md, Security model). The secret (service_role) key never goes here.
+# Fingerprints for the working tree and for the two commits that touched that line.
+config.js:generic-api-key:6
+efff32c05b3cf837fe6ce853aec31b2258532649:config.js:generic-api-key:6
+1ed11374d601ab8b5fb60b184d32e0a6ee0d60af:config.js:generic-api-key:6

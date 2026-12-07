@@ -50,6 +50,7 @@ Deploy = push to `main`. GitHub Pages serves the repo root (branch `main`, folde
 | `core.js` | Shared schedule logic, no page code (`window.KTCore`). Whole-day dates, rotation, holidays, who has the kids. Loaded before `app.js` |
 | `app.js` | Page logic for family and admin (`PAGE` switches). Uses `core.js` |
 | `acts.js` | Shared read-only activities drawing (`window.KTActs`), including `familyCut`. Saves nothing |
+| `agree.js` | The Holidays view (`window.KTAgree`): holidays for one school year with dates, regular-week rules, odd/even rules table. Reads and saves nothing. Plan: `docs/plan-agreement.md` |
 | `editor.js` | Signed-in pages: sign-in card and the "Text an update" sheet (`window.KTEditor`) |
 | `import.js`, `activities.js` | Activities page: pure list, .ics and photo-helper reading; page logic |
 | `style.css` | Shared styles. Color tokens on `:root` with dark mode blocks |
@@ -62,7 +63,7 @@ Per-file detail is in `docs/file-map.md`.
 
 No build step, no framework, no npm. Plain HTML, CSS and JS.
 
-**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=17`.
+**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=20`.
 
 ## How the schedule works
 
@@ -72,7 +73,7 @@ All dates are handled as whole-day numbers (`toNum`, `toStr` in core.js) to avoi
 
 1. **A logged switch** (row in `swaps`) wins.
 2. **A holiday period** from the custody agreement.
-3. **The week on, week off rotation.** Anchor `2026-10-02` (a Friday) starts one of Heather's weeks. Weeks run Friday through Thursday and alternate Heather, Brett.
+3. **The week on, week off rotation.** Anchor `2026-10-02` (a Friday) starts one of Heather's weeks. Weeks run Friday through Thursday and alternate Heather, Brett. **The rotation restarts every January with Heather's week** on the first Friday on or after the day school resumes after Christmas (`xmR`), per the agreement's Recommencement clause (Heather's decision, 2026-12-07). The nights between school resuming and that Friday count as the week before it, so Brett's. A year with no Christmas dates keeps alternating from the last restart.
 
 Holders: `me` (Heather), `co` (Brett), `grandma` (Grandma, Heather's mom), `other` (someone else, name stored in `caregiver`).
 
@@ -80,7 +81,7 @@ Holiday rules (spring break, Thanksgiving, Christmas, Mother's and Father's Day,
 
 ### Handoffs
 
-- Regular Friday switch: after school, or 5 p.m. if there is no school that Friday.
+- Regular Friday switch: after school, or 5:30 p.m. if there is no school that Friday (the agreement's time; the tracker said 5 p.m. until 2026-12-07).
 - Holiday starts and ends use the agreement times above. One-off switches have no set time.
 - **On a handoff day, the whole day is the receiving parent's responsibility** (Heather's rule). For "am I free that day" questions, a handoff day belongs entirely to the incoming parent.
 

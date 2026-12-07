@@ -6,7 +6,7 @@ Moved out of `CLAUDE.md` on 2026-12-07 with no wording changes. The priority ord
 
 | Holiday | Rule | Nights |
 |---|---|---|
-| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school in both parents' years |
+| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school on the last school day in Brett's years and at 6 p.m. that day in Heather's years, per the agreement (Heather's decision, 2026-12-07, replacing her 2026-11-19 "after school in both years") |
 | Thanksgiving | Brett in odd years, Heather in even years | School dismissal through the night before school resumes |
 | Christmas | Odd years: Heather first part, Brett second. Even years reverse | First part: dismissal through Dec 25 (handoff 2 p.m. Dec 26). Second part: Dec 26 through the night before school resumes |
 | Mother's Day weekend | Heather | Fri, Sat, Sun nights of the 2nd Sunday in May |

@@ -12,13 +12,13 @@
   "lines": [
    "RIGHT NOW",
    "With Brett",
-   "Through Thursday, Apr 1. Heather picks up Friday, Apr 2 after school.",
+   "Through Thursday, Apr 1. Heather picks up Friday, Apr 2 at 6 p.m.",
    "School today"
   ]
  },
  "comingUp": [
   {
-   "text": "Apr 2 Friday Heatherpicks up after school, through Tue, Apr 6 ★ Spring break begins, Heather's year",
+   "text": "Apr 2 Friday Heatherpicks up at 6 p.m., through Tue, Apr 6 ★ Spring break begins, Heather's year",
    "chips": [
     "chip me | Heather"
    ]
@@ -2515,7 +2515,7 @@
    "lines": [
     "Heatherhas the kids that night",
     "No school: Teacher workday",
-    "Handoff: Brett to Heather, at 5 p.m."
+    "Handoff: Brett to Heather, at 5:30 p.m."
    ],
    "chips": [
     "chip me | Heather"
@@ -2694,7 +2694,7 @@
    "lines": [
     "Bretthas the kids that night",
     "No school: Winter weekend",
-    "Handoff: Heather to Brett, at 5 p.m."
+    "Handoff: Heather to Brett, at 5:30 p.m."
    ],
    "chips": [
     "chip co | Brett"
@@ -2706,7 +2706,7 @@
     "Heatherhas the kids that night",
     "★ Spring break (Heather's holiday this year)",
     "School day",
-    "Handoff: Brett to Heather, after school"
+    "Handoff: Brett to Heather, at 6 p.m."
    ],
    "chips": [
     "chip me | Heather"
@@ -2787,7 +2787,7 @@
    "lines": [
     "Bretthas the kids that night",
     "No school: Summer break",
-    "Handoff: Heather to Brett, at 5 p.m."
+    "Handoff: Heather to Brett, at 5:30 p.m."
    ],
    "chips": [
     "chip co | Brett"

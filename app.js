@@ -199,7 +199,27 @@
     $("fLog").innerHTML = pick.length ? pick.slice(0, max).map(i => i.html).join("") : `<li style="display:block"><p class="empty">Nothing in the last 30 days.</p></li>`;
     $("fLogMore").hidden = pick.length <= max;
   }
-  function renderFamily() { rebuild(); renderNew(); renderNow(); renderActs("family"); renderCal("family"); renderNotes(); renderUp(); renderRecent(); }
+  function renderFamily() { rebuild(); renderNew(); renderNow(); renderActs("family"); renderCal("family"); renderNotes(); renderUp(); renderRecent(); renderAgree(); }
+
+  // Agreement view (agree.js): a second view on the same page, chosen in the page switch. "v=agree" in the address keeps it on a refresh.
+  let famView = /[#&]v=agree(&|$)/.test(location.hash) ? "agree" : "sched";
+  function renderAgree() {
+    const el = PAGE === "admin" ? $("aAgree") : $("famAgree");
+    if (el && !el.hidden) el.innerHTML = window.KTAgree.render(sched, S, T0);
+  }
+  function showFamView() {
+    document.querySelectorAll("#homeBtns [data-view]").forEach(a => { if (a.dataset.view === famView) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (!lastLoad || !$("famMsg").hidden) return;   // nothing loaded yet, or a message is showing
+    $("famContent").hidden = famView === "agree"; $("famAgree").hidden = famView !== "agree";
+    if (famView === "agree") { rebuild(); renderAgree(); }
+  }
+  function setFamView(v) {
+    famView = v === "agree" ? "agree" : "sched";
+    const rest = location.hash.replace(/^#/, "").split("&").filter(x => x && x !== "v=agree");
+    if (famView === "agree") rest.push("v=agree");
+    history.replaceState(null, "", rest.length ? "#" + rest.join("&") : location.pathname + location.search);
+    showFamView(); window.scrollTo(0, 0);
+  }
 
   // A link ending in &e=<activity id> (from a text) opens straight to that activity's day. Once per link, not on every refresh.
   let deepDone = "";
@@ -216,6 +236,7 @@
     deepDone = id;
     const ev = acts.data.event.get(id);
     if (!ev) { toast(HOME && homeAll.has(id) ? "That activity is outside the dates shown here. Open Activities to see it." : "That activity isn't on the schedule anymore."); return; }
+    if (famView === "agree") setFamView("sched");
     const x = new Date(ev.n * DAY); st.view.family = { y: x.getUTCFullYear(), m: x.getUTCMonth() };
     renderCal("family"); renderNotes();
     openFamDay(ev.n, ev.id);
@@ -223,7 +244,7 @@
   let lastLoad = 0;
   const LOADING = "Loading the schedule\u2026";
   function famMessage(text, retry) {
-    $("famMsgText").textContent = text; $("famMsg").hidden = false; $("famContent").hidden = true;
+    $("famMsgText").textContent = text; $("famMsg").hidden = false; $("famContent").hidden = true; $("famAgree").hidden = true;
     $("famMsgBtns").hidden = !HOME || text === LOADING; $("famRetry").hidden = !retry;
     $("homeBtns").hidden = true;
   }
@@ -239,9 +260,10 @@
     // The family page only shows shared comments. Drop anything else, the same way pnote is blanked above.
     acts.load({ ...data, comments: (Array.isArray(data.comments) ? data.comments : []).filter(c => c && c.share_family === true) });
     lastLoad = Date.now();
-    renderFamily();
+    $("famMsg").hidden = true; $("homeBtns").hidden = false; $("navActs").hidden = !HOME; $("signOut").hidden = !HOME;
+    $("famContent").hidden = famView === "agree"; $("famAgree").hidden = famView !== "agree";
+    renderFamily(); showFamView();
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-    $("famMsg").hidden = true; $("famContent").hidden = false; $("homeBtns").hidden = !HOME;
     openDeepLink();
     return true;
   }
@@ -266,7 +288,7 @@
   // Same view as the family link, read only through get_editor_schedule(). supabase-js and editor.js load only here, never on the family link.
   const homeShow = id => {
     $("vSignin").hidden = id !== "vSignin"; $("vApp").hidden = id === "vSignin";
-    if (id === "vSignin") { $("famMsg").hidden = true; $("famContent").hidden = true; $("homeBtns").hidden = true; }
+    if (id === "vSignin") { $("famMsg").hidden = true; $("famContent").hidden = true; $("famAgree").hidden = true; $("homeBtns").hidden = true; }
   };
   const addScript = (src, attrs) => new Promise((ok, no) => {
     const el = document.createElement("script"); Object.assign(el, attrs || {}); el.src = src;   // integrity and crossOrigin first, then the address
@@ -316,7 +338,15 @@
   // ======================================================================
   let sb = null;
   const views = ["vLoading", "vSetup", "vSignin", "vNotAdmin", "vApp"];
-  const show = id => { views.forEach(v => { $(v).hidden = v !== id; }); $("topBtns").hidden = id !== "vApp"; $("topSub").hidden = id === "vNotAdmin"; };
+  const show = id => { views.forEach(v => { $(v).hidden = v !== id; }); $("topBtns").hidden = id !== "vApp"; $("topSub").hidden = id === "vNotAdmin"; setAdminAgree(false, false); };
+  // Admin: the Agreement button swaps the workspace for the agreement view and back.
+  // show() passes keepMain = false: it has already set the workspace's visibility and only the agreement view needs closing.
+  function setAdminAgree(on, keepMain) {
+    const b = $("agreeBtn"), a = $("aAgree"); if (!b || !a) return;
+    a.hidden = !on; if (keepMain !== false) $("vApp").hidden = on;
+    b.textContent = on ? "Back to schedule" : "Holidays"; b.setAttribute("aria-pressed", String(on));
+    if (on) { rebuild(); renderAgree(); window.scrollTo(0, 0); }
+  }
   const famUrl = tok => new URL("./", location.href).href + "#k=" + tok;
   const fail = (what, e) => { console.error(e); toast(`Couldn't ${what}: ${(e && e.message) || "check your connection"}.`); };
 
@@ -391,7 +421,7 @@
     $("previewFam").hidden = !tok; if (tok) $("previewFam").href = famUrl(tok);
     $("newLink").textContent = tok ? "Make a new link" : "Make a link";
   }
-  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); }
+  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); renderAgree(); }
 
   // Activities and text contacts. Loaded after the schedule so the page never waits on them; if they fail, the page works without them.
   async function loadExtras() {
@@ -614,6 +644,7 @@
     $("holPrev").onclick = () => { st.holYear--; renderHol(); };
     $("holNext").onclick = () => { st.holYear++; renderHol(); };
     $("holEdit").onclick = openBrk; $("saveBrk").onclick = saveBrk;
+    $("agreeBtn").onclick = () => setAdminAgree($("aAgree").hidden);
     $("addSchool").onclick = () => { st.draft.school.push({ s: "", e: "", t: "off", l: "" }); renderDraft(); };
     $("addSum").onclick = () => { st.draft.sum.push({ start: "", who: st.draft.sum.filter(s => s.who === "me").length < 2 ? "me" : "co" }); renderDraft(); };
     $("copyLink").onclick = copyLink; $("offLink").onclick = turnOff;
@@ -635,6 +666,8 @@
     if (e.target.closest("[data-close]") || e.target.classList.contains("scrim")) { closeAll(); return; }
     const ac = e.target.closest("[data-act]");
     if (ac) { window.KTActs.setPref(ac.dataset.act); PAGE === "admin" ? renderAdmin() : renderFamily(); return; }
+    if (window.KTAgree.click(e)) { renderAgree(); return; }
+    const vw = e.target.closest("#homeBtns [data-view]"); if (vw) { e.preventDefault(); setFamView(vw.dataset.view); return; }
     const lg = e.target.closest("[data-log]"); if (lg) { st.logFilter = lg.dataset.log; st.logAll = false; renderRecent(); return; }
     if (e.target.closest("#fLogMore")) { st.logAll = true; renderRecent(); return; }
     if (PAGE !== "admin") return;
@@ -653,7 +686,10 @@
     if (HOME) bootHome(); else loadFamily();
     window.addEventListener("hashchange", () => {
       if (!/k=[A-Za-z0-9]+/.test(location.hash) !== HOME) location.reload();   // a link token appeared or went away: start over in the right mode
-      else if (HOME) { if (lastLoad && !$("famContent").hidden) openDeepLink(); } else loadFamily();
+      else {
+        const v = /[#&]v=agree(&|$)/.test(location.hash) ? "agree" : "sched"; if (v !== famView) { famView = v; showFamView(); }
+        if (HOME) { if (lastLoad && !$("famContent").hidden) openDeepLink(); } else loadFamily();
+      }
     });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastLoad > 120000) reload(); });
     setInterval(() => { if (document.visibilityState === "visible" && (!HOME || lastLoad)) reload(); }, 600000);

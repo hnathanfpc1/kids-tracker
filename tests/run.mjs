@@ -59,6 +59,7 @@ import { importUnitChecks, importPageChecks } from "./import.mjs";
 import { parentChecks } from "./parent.mjs";
 import { homeChecks } from "./home.mjs";
 import { layoutChecks } from "./layout.mjs";
+import { agreeUnitChecks, agreePageChecks } from "./agree.mjs";
 
 // ---------------------------------------------------------------------------
 // Known bugs. Each one has a check below that is expected to fail until the bug is fixed.
@@ -106,14 +107,14 @@ const SHEET_DAYS = ["2026-10-13", "2026-10-16", "2026-10-20", "2026-10-21", "202
 const SB_PINNED = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js";
 const SB_SHA384 = "sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R";
 // The files that make up the site. Each page loads the shared ones with the same ?v= number.
-const SITE_FILES = ["index.html", "admin.html", "activities.html", "app.js", "core.js", "acts.js", "editor.js", "import.js", "activities.js", "style.css", "config.js"];
+const SITE_FILES = ["index.html", "admin.html", "activities.html", "app.js", "core.js", "acts.js", "agree.js", "editor.js", "import.js", "activities.js", "style.css", "config.js"];
 // What each page loads with a ?v= number, in this order for the scripts (style.css is the stylesheet).
 const PAGE_FILES = {
-  "index.html": ["style.css", "config.js", "core.js", "acts.js", "app.js"],
-  "admin.html": ["style.css", "config.js", "core.js", "acts.js", "editor.js", "app.js"],
+  "index.html": ["style.css", "config.js", "core.js", "acts.js", "agree.js", "app.js"],
+  "admin.html": ["style.css", "config.js", "core.js", "acts.js", "agree.js", "editor.js", "app.js"],
   "activities.html": ["style.css", "config.js", "core.js", "acts.js", "editor.js", "import.js", "activities.js"],
 };
-const SHARED_RE = "style\\.css|config\\.js|app\\.js|core\\.js|acts\\.js|editor\\.js|import\\.js|activities\\.js";
+const SHARED_RE = "style\\.css|config\\.js|app\\.js|core\\.js|acts\\.js|agree\\.js|editor\\.js|import\\.js|activities\\.js";
 // The cache-bust number main served before this slice. Any shared file changed since then needs a higher one.
 const MAIN_V = 10;
 const UA_MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
@@ -457,11 +458,11 @@ async function open(kind, label, o = {}) {
 async function ready(s) {
   const page = s.page;
   if (s.kind === "home") {
-    await page.waitForFunction(() => window.__KT_FAKE__ && window.__KT_FAKE__.pending === 0 && (!document.getElementById("vSignin").hidden || !document.getElementById("famContent").hidden
+    await page.waitForFunction(() => window.__KT_FAKE__ && window.__KT_FAKE__.pending === 0 && (!document.getElementById("vSignin").hidden || !document.getElementById("famContent").hidden || !document.getElementById("famAgree").hidden
       || (!document.getElementById("famMsg").hidden && !/^Loading/.test(document.getElementById("famMsgText").textContent))), null, { timeout: 10000 });
     await page.waitForTimeout(60);
   } else if (s.kind === "family") {
-    await page.waitForFunction(() => !document.getElementById("famContent").hidden || !/^Loading/.test(document.getElementById("famMsgText").textContent), null, { timeout: 10000 });
+    await page.waitForFunction(() => !document.getElementById("famContent").hidden || !document.getElementById("famAgree").hidden || !/^Loading/.test(document.getElementById("famMsgText").textContent), null, { timeout: 10000 });
   } else {
     const settled = () => page.waitForFunction(() => window.__KT_FAKE__ && window.__KT_FAKE__.pending === 0 && ["vSetup", "vSignin", "vNotAdmin", "vApp"].some(id => !document.getElementById(id).hidden), null, { timeout: 10000 });
     await settled(); await page.waitForTimeout(60); await settled();
@@ -623,7 +624,7 @@ function staticChecks() {
   const perPage = pages.flatMap(f => {
     const txt = htmlFiles.includes(f) ? read(f) : "";
     const count = n => [...txt.matchAll(new RegExp(`(?:href|src)="${n.replace(".", "\\.")}\\?v=\\w+"`, "g"))].length;
-    const all = ["style.css", "config.js", "core.js", "acts.js", "editor.js", "import.js", "app.js", "activities.js"];
+    const all = ["style.css", "config.js", "core.js", "acts.js", "agree.js", "editor.js", "import.js", "app.js", "activities.js"];
     return [...PAGE_FILES[f].map(n => (count(n) === 1 ? null : `${f}: ${n} is loaded ${count(n)} time(s) with a ?v= number, expected exactly 1`)),
       ...all.filter(n => !PAGE_FILES[f].includes(n) && new RegExp(`(?:href|src)="${n.replace(".", "\\.")}`).test(txt)).map(n => `${f}: loads ${n}, which belongs to another page`)];
   }).filter(Boolean);
@@ -868,20 +869,20 @@ async function main() {
       // The handoff rules live in handoffTime in core.js.
       const d19 = fam[T19.day].daySheets, last = iso => d19[iso].lines.filter(l => l.startsWith("Handoff:")).join(" / ") || "(no handoff line)";
       expectAll("truths handoff", "regular Friday handoff on a school day reads \"after school\"", [["Fri 2026-11-06", last("2026-11-06"), "Handoff: Heather to Brett, after school"], ["Fri 2026-12-04", last("2026-12-04"), "Handoff: Heather to Brett, after school"]]);
-      expectAll("truths handoff", "Friday handoff with no school reads \"at 5 p.m.\" (teacher workday, winter weekend, summer break)", [
-        ["Fri 2026-10-16", last("2026-10-16"), "Handoff: Brett to Heather, at 5 p.m."], ["Fri 2027-02-12", last("2027-02-12"), "Handoff: Heather to Brett, at 5 p.m."], ["Fri 2027-06-04", last("2027-06-04"), "Handoff: Heather to Brett, at 5 p.m."]]);
+      expectAll("truths handoff", "Friday handoff with no school reads \"at 5:30 p.m.\" (teacher workday, winter weekend, summer break)", [
+        ["Fri 2026-10-16", last("2026-10-16"), "Handoff: Brett to Heather, at 5:30 p.m."], ["Fri 2027-02-12", last("2027-02-12"), "Handoff: Heather to Brett, at 5:30 p.m."], ["Fri 2027-06-04", last("2027-06-04"), "Handoff: Heather to Brett, at 5:30 p.m."]]);
       expectAll("truths handoff", "holiday handoffs use the agreement times (Christmas starts at dismissal, second part at 2 p.m. Dec 26, spring break ends at 6 p.m.)", [
         ["Fri 2026-12-18 half day", last("2026-12-18"), "Handoff: Heather to Brett, after school"], ["Sat 2026-12-26", last("2026-12-26"), "Handoff: Brett to Heather, at 2 p.m."],
         ["Tue 2027-01-05 school resumes", last("2027-01-05"), "Handoff: Heather to Brett, after school"], ["Sun 2027-04-11", last("2027-04-11"), "Handoff: Heather to Brett, at 6 p.m."]]);
       expectAll("truths handoff", "one-off switches show no set time", [["Tue 2026-10-13", last("2026-10-13"), "Handoff: Brett to Heather"], ["Wed 2026-10-21", last("2026-10-21"), "Handoff: Grandma to Heather"], ["Wed 2026-11-25", last("2026-11-25"), "Handoff: Heather to Brett"]]);
-      // Spring break START: after school on the last school day, in both parents' years (Heather confirmed). Fixed in Phase 0, was a known bug.
+      // Spring break START: 6 p.m. on the last school day in Heather's (odd) years, per the agreement (Heather's decision, 2026-12-07, replacing "after school" in both years). Brett's years: after school (tests/agree.mjs).
       const f30 = fam[T30.day], d30 = f30.daySheets, hand = (sheets, iso) => sheets[iso].lines.filter(l => l.startsWith("Handoff:")).join(" / ") || "(no handoff line)";
       const upOn = day => (f30.comingUp.find(r => r.text.startsWith(day + " ")) || {}).text || `(no ${day} entry)`;
-      expectAll("truths handoff", "spring break 2027 (Heather's year) starts \"after school\" on Fri Apr 2: day sheet on both test dates, Right now card and Coming up", [
-        ["day sheet 2027-04-02, today Nov 19", hand(d19, "2027-04-02"), "Handoff: Brett to Heather, after school"],
-        ["day sheet 2027-04-02, today Mar 30", hand(d30, "2027-04-02"), "Handoff: Brett to Heather, after school"],
-        ["Right now on 2027-03-30", f30.rightNow.lines[2], "Through Thursday, Apr 1. Heather picks up Friday, Apr 2 after school."],
-        ["Coming up on 2027-03-30", upOn("Apr 2"), "Apr 2 Friday Heatherpicks up after school, through Tue, Apr 6 ★ Spring break begins, Heather's year"]]);
+      expectAll("truths handoff", "spring break 2027 (Heather's year) starts \"at 6 p.m.\" on Fri Apr 2: day sheet on both test dates, Right now card and Coming up", [
+        ["day sheet 2027-04-02, today Nov 19", hand(d19, "2027-04-02"), "Handoff: Brett to Heather, at 6 p.m."],
+        ["day sheet 2027-04-02, today Mar 30", hand(d30, "2027-04-02"), "Handoff: Brett to Heather, at 6 p.m."],
+        ["Right now on 2027-03-30", f30.rightNow.lines[2], "Through Thursday, Apr 1. Heather picks up Friday, Apr 2 at 6 p.m."],
+        ["Coming up on 2027-03-30", upOn("Apr 2"), "Apr 2 Friday Heatherpicks up at 6 p.m., through Tue, Apr 6 ★ Spring break begins, Heather's year"]]);
       // Spring break END: 6 p.m. the evening before school resumes. Must not have moved when the start was fixed.
       expectAll("truths handoff", "spring break 2027 still ENDS \"at 6 p.m.\": the handoff out of spring break on Sun Apr 11 (day sheet on both test dates, and Coming up)", [
         ["day sheet 2027-04-11, today Nov 19", hand(d19, "2027-04-11"), "Handoff: Heather to Brett, at 6 p.m."],
@@ -923,9 +924,9 @@ async function main() {
       expectAll("truths handoff", "handoffTime in core.js: a holiday edge inside the same parent's week has no handoff and no time (Thanksgiving 2026 starts Nov 20 and ends Nov 29, Heather both sides of both edges, Nov 30 is Heather's rotation week)", [
         ["Nov 19 and Nov 20 are both Heather's", [who("2026-11-19"), who("2026-11-20"), who("2026-11-30")], ["me", "me", "me"]],
         ["Nov 20 (holiday starts, same holder)", ht("2026-11-20"), ""], ["Nov 30 (holiday ends, same holder)", ht("2026-11-30"), ""]]);
-      expectAll("truths handoff", "handoffTime in core.js still gives the real handoff times: Friday after school, Friday with no school at 5 p.m., Dec 26 at 2 p.m., Christmas start after school, spring break end at 6 p.m., spring break start after school", [
-        ["Fri 2026-11-06 school day", ht("2026-11-06"), "after school"], ["Fri 2026-10-16 teacher workday", ht("2026-10-16"), "at 5 p.m."], ["Sat 2026-12-26", ht("2026-12-26"), "at 2 p.m."],
-        ["Fri 2026-12-18", ht("2026-12-18"), "after school"], ["Sun 2027-04-11", ht("2027-04-11"), "at 6 p.m."], ["Fri 2027-04-02", ht("2027-04-02"), "after school"],
+      expectAll("truths handoff", "handoffTime in core.js still gives the real handoff times: Friday after school, Friday with no school at 5:30 p.m., Dec 26 at 2 p.m., Christmas start after school, spring break end at 6 p.m., spring break start at 6 p.m. in Heather's year", [
+        ["Fri 2026-11-06 school day", ht("2026-11-06"), "after school"], ["Fri 2026-10-16 teacher workday", ht("2026-10-16"), "at 5:30 p.m."], ["Sat 2026-12-26", ht("2026-12-26"), "at 2 p.m."],
+        ["Fri 2026-12-18", ht("2026-12-18"), "after school"], ["Sun 2027-04-11", ht("2027-04-11"), "at 6 p.m."], ["Fri 2027-04-02", ht("2027-04-02"), "at 6 p.m."],
         ["Fri 2026-12-04 (Brett)", [who("2026-12-04"), ht("2026-12-04")], ["co", "after school"]],
         ["a day with no change of holder, Wed 2026-11-04", ht("2026-11-04"), ""]]);
     }
@@ -940,10 +941,10 @@ async function main() {
 
     // ---- Family page: Right now sentence when the next pickup has a clock time ----
     {
-      // Thu Oct 15, 2026 with no switches: Brett's last night. Fri Oct 16 is a teacher workday, so Heather picks up at 5 p.m.
+      // Thu Oct 15, 2026 with no switches: Brett's last night. Fri Oct 16 is a teacher workday, so Heather picks up at 5:30 p.m.
       const s = await open("family", "family, pickup with a clock time", { at: "2026-10-15T12:00:00-04:00", respond: () => ({ json: familyResponse(dbScheduleOnly()) }) });
       const now = await q(s.page, "famNow");
-      expectAll("copy", "Right now sentence ends with one period when the pickup time is \"5 p.m.\" (Thu Oct 15, 2026, no switches)", [["who", now.lines[1], "With Brett"], ["sentence", now.lines[2], "Tonight only. Heather picks up tomorrow at 5 p.m."]]);
+      expectAll("copy", "Right now sentence ends with one period when the pickup time is \"5:30 p.m.\" (Thu Oct 15, 2026, no switches)", [["who", now.lines[1], "With Brett"], ["sentence", now.lines[2], "Tonight only. Heather picks up tomorrow at 5:30 p.m."]]);
       await close(s);
     }
 
@@ -1340,6 +1341,10 @@ async function main() {
 
     // ---- Layout and navigation slice (switch, two columns, NS, empty days). In tests/layout.mjs ----
     await layoutChecks(H);
+
+    // ---- Agreement view and the January rotation restart. In tests/agree.mjs ----
+    agreeUnitChecks(H, ROOT);
+    await agreePageChecks(H);
 
     // ---- Console errors and stray network requests, across every page opened above ----
     for (const kind of ["family", "home", "admin", "activities"]) {

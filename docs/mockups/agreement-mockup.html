@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kids Tracker - Agreement (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  /* Mockup-only styles. Would move into style.css when built. */
+  body { padding: 16px; }
+  .wrap { max-width: 1100px; }
+  .mockflag { background: var(--flag); color: var(--flag-ink); border-radius: 10px; padding: 8px 12px; font-size: 0.86rem; font-weight: 600; }
+  .ag-head { display: flex; flex-direction: column; gap: 10px; }
+  .ag-head p { margin: 0; color: var(--muted); }
+  .ag-head .pageswitch { align-self: flex-start; }
+  .ag-cols { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+  @media (min-width: 900px) { .ag-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+  .ag-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+  /* Year at a glance */
+  .yr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .yr-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .yr-list li:first-child { border-top: 0; }
+  .yr-list .what { font-weight: 600; }
+  .yr-list .ag-when { grid-column: 1 / -1; color: var(--muted); font-size: 0.88rem; }
+  .yr-list li.done { opacity: 0.55; }
+  .yr-list li.now { background: var(--flag); margin: 0 -10px; padding: 10px; border-radius: 10px; border-top-color: transparent; }
+  .yr-list li.now + li { border-top-color: transparent; }
+  .yr-list .note { grid-column: 1 / -1; font-size: 0.8rem; color: var(--flag-ink); background: var(--flag); border-radius: 6px; padding: 3px 8px; margin-top: 4px; justify-self: start; }
+  .tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-left: 6px; }
+
+  /* Rules table: rows on phones, a real grid on wide screens */
+  .rules { display: flex; flex-direction: column; }
+  .rules .r { display: grid; grid-template-columns: 1fr; gap: 4px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .rules .r:first-child { border-top: 0; }
+  .rules .r.hdr { display: none; }
+  .rules .name { font-weight: 600; }
+  .rules .who { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rules .who .k { font-size: 0.78rem; color: var(--muted); margin-right: 2px; }
+  .rules .time { font-size: 0.86rem; color: var(--muted); }
+  .rules .who.same { display: none; }
+  @media (min-width: 640px) {
+    .rules .r { grid-template-columns: 1.1fr 0.8fr 0.8fr 1.6fr; gap: 10px; align-items: start; }
+    .rules .r.hdr { display: grid; padding-top: 0; }
+    .rules .r.hdr span { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    .rules .who .k { display: none; }
+    .rules .who.same { display: flex; }
+  }
+
+  .plain-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .plain-list li::marker { color: var(--muted); }
+  .optional { border-style: dashed; }
+  .optional .panel-head h2::after { content: "Your call"; font-family: var(--f-body); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--flag-ink); background: var(--flag); border-radius: 999px; padding: 2px 8px; margin-left: 8px; vertical-align: middle; }
+  .src { color: var(--muted); font-size: 0.8rem; margin: 12px 0 0; }
+</style>
+</head>
+<body data-page="agreement">
+<div class="wrap">
+  <div class="mockflag">Mockup only. Not live. Names and dates are real rules from the agreement; nothing here is saved.</div>
+
+  <header class="ag-head">
+    <h1>Kids Tracker</h1>
+    <nav class="pageswitch" aria-label="Pages"><a href="#">Schedule</a><a href="#">Activities</a><a href="#" aria-current="page">Agreement</a></nav>
+    <p>The custody agreement in one place. The calendar already follows these rules. A switch you both agree to always wins.</p>
+  </header>
+
+  <div class="ag-cols">
+    <div class="ag-col">
+      <!-- 1. Year at a glance: computed from the rules plus the school calendar -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Holidays this school year</h2>
+          <div class="seg" role="group" aria-label="School year">
+            <button type="button" aria-pressed="true" data-y="a">2026-27</button>
+            <button type="button" aria-pressed="false" data-y="b">2027-28</button>
+          </div>
+        </div>
+
+        <ul class="yr-list" data-yr="a">
+          <li class="done"><span class="what">Thanksgiving <span class="tag">Done</span></span><span class="chip me">Heather</span>
+            <span class="ag-when">Fri Nov 20 after school to Mon Nov 30 school drop-off</span></li>
+          <li class="now"><span class="what">Christmas, first part <span class="tag">Next</span></span><span class="chip co">Brett</span>
+            <span class="ag-when">Fri Dec 18 after school (half day) to 2 p.m. Sat Dec 26</span></li>
+          <li><span class="what">Christmas, second part</span><span class="chip me">Heather</span>
+            <span class="ag-when">2 p.m. Sat Dec 26 to Tue Jan 5 school drop-off</span></li>
+          <li><span class="what">Weekly schedule restarts</span><span class="chip me">Heather</span>
+            <span class="ag-when">Fri Jan 8 after school (first Friday after Christmas break)</span></li>
+          <li><span class="what">Summer week picks due</span><span class="chip me">Heather first</span>
+            <span class="ag-when">Heather tells Brett by Mon Mar 1. Brett tells Heather by Mon Mar 15.</span></li>
+          <li><span class="what">Spring break (Easter)</span><span class="chip me">Heather</span>
+            <span class="ag-when">6 p.m. Thu Mar 25 to 6 p.m. Sun Apr 4</span>
+            <span class="note">Mar 26 is a weather make-up day. If school is held, the break starts 6 p.m. Fri Mar 26.</span></li>
+          <li><span class="what">Mother's Day weekend</span><span class="chip me">Heather</span>
+            <span class="ag-when">Fri May 7 after school to Mon May 10 school drop-off</span></li>
+          <li><span class="what">Father's Day weekend</span><span class="chip co">Brett</span>
+            <span class="ag-when">Fri Jun 18 to Mon Jun 21</span></li>
+          <li><span class="what">Summer weeks</span><span class="chip plain">Not picked yet</span>
+            <span class="ag-when">Two one-week periods each. The rest of summer follows the weekly schedule.</span></li>
+        </ul>
+
+        <ul class="yr-list" data-yr="b" hidden>
+          <li><span class="what">Thanksgiving</span><span class="chip co">Brett</span>
+            <span class="ag-when">Dismissal to school drop-off. Dates show once the 2027-28 school calendar is entered.</span></li>
+          <li><span class="what">Christmas, first part</span><span class="chip me">Heather</span>
+            <span class="ag-when">School lets out to 2 p.m. Sun Dec 26, 2027</span></li>
+          <li><span class="what">Christmas, second part</span><span class="chip co">Brett</span>
+            <span class="ag-when">2 p.m. Sun Dec 26, 2027 until school resumes</span></li>
+          <li><span class="what">Summer week picks due</span><span class="chip co">Brett first</span>
+            <span class="ag-when">Brett tells Heather by Wed Mar 1. Heather tells Brett by Wed Mar 15.</span></li>
+          <li><span class="what">Spring break (Easter)</span><span class="chip co">Brett</span>
+            <span class="ag-when">Pickup after school on the last school day to 6 p.m. the evening before school resumes</span></li>
+          <li><span class="what">Mother's Day weekend</span><span class="chip me">Heather</span>
+            <span class="ag-when">Fri May 12 after school to Mon May 15 school drop-off</span></li>
+          <li><span class="what">Father's Day weekend</span><span class="chip co">Brett</span>
+            <span class="ag-when">Fri Jun 16 to Mon Jun 19</span></li>
+          <li><span class="what">Summer weeks</span><span class="chip plain">Not picked yet</span>
+            <span class="ag-when">Two one-week periods each. The rest of summer follows the weekly schedule.</span></li>
+        </ul>
+        <p class="hint">Dates come from the school calendar on the tracker. Odd and even years go by the calendar year the holiday falls in.</p>
+      </section>
+
+      <!-- 2. Regular weeks -->
+      <section class="panel">
+        <div class="panel-head"><h2>Regular weeks</h2></div>
+        <ul class="plain-list">
+          <li><strong>Week on, week off.</strong> Each week runs Friday to Friday.</li>
+          <li><strong>Friday handoff:</strong> the parent starting their week picks up from school. No school that Friday: 5:30 p.m. pickup at the other parent's home.</li>
+          <li><strong>Holidays win.</strong> Every holiday on this page replaces the regular week it lands in.</li>
+          <li><strong>After Christmas:</strong> the weekly schedule restarts the first Friday after Christmas break, with Heather's week.</li>
+          <li><strong>School calendar:</strong> the county school calendar sets every date, whether or not the kids are in class that day.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="ag-col">
+      <!-- 3. The rules, year independent -->
+      <section class="panel">
+        <div class="panel-head"><h2>Holiday rules</h2></div>
+        <div class="rules">
+          <div class="r hdr"><span>Holiday</span><span>Odd years</span><span>Even years</span><span>From - to</span></div>
+
+          <div class="r"><span class="name">Spring break (Easter weekend)</span>
+            <span class="who"><span class="k">Odd:</span><span class="chip me">Heather</span></span>
+            <span class="who"><span class="k">Even:</span><span class="chip co">Brett</span></span>
+            <span class="time">Starts: Brett's years, pickup after school on the last school day. Heather's years, 6 p.m. on the last school day. Ends 6 p.m. the evening before school resumes.</span></div>
+
+          <div class="r"><span class="name">Thanksgiving</span>
+            <span class="who"><span class="k">Odd:</span><span class="chip co">Brett</span></span>
+            <span class="who"><span class="k">Even:</span><span class="chip me">Heather</span></span>
+            <span class="time">School dismissal until school resumes</span></div>
+
+          <div class="r"><span class="name">Christmas, first part</span>
+            <span class="who"><span class="k">Odd:</span><span class="chip me">Heather</span></span>
+            <span class="who"><span class="k">Even:</span><span class="chip co">Brett</span></span>
+            <span class="time">School lets out until 2 p.m. Dec 26</span></div>
+
+          <div class="r"><span class="name">Christmas, second part</span>
+            <span class="who"><span class="k">Odd:</span><span class="chip co">Brett</span></span>
+            <span class="who"><span class="k">Even:</span><span class="chip me">Heather</span></span>
+            <span class="time">2 p.m. Dec 26 until school resumes</span></div>
+
+          <div class="r"><span class="name">Mother's Day weekend</span>
+            <span class="who"><span class="k">Every year:</span><span class="chip me">Heather</span></span>
+            <span class="who same"><span class="chip me">Heather</span></span>
+            <span class="time">Friday school release to Monday school drop-off</span></div>
+
+          <div class="r"><span class="name">Father's Day weekend</span>
+            <span class="who"><span class="k">Every year:</span><span class="chip co">Brett</span></span>
+            <span class="who same"><span class="chip co">Brett</span></span>
+            <span class="time">Friday school release to Monday school drop-off</span></div>
+
+          <div class="r"><span class="name">Summer weeks: who picks first</span>
+            <span class="who"><span class="k">Odd:</span><span class="chip me">Heather</span></span>
+            <span class="who"><span class="k">Even:</span><span class="chip co">Brett</span></span>
+            <span class="time">Two one-week periods each. First pick due by Mar 1, second by Mar 15. Miss the deadline: you still get your weeks but lose first choice.</span></div>
+        </div>
+        <p class="src">Source: custody agreement, Visitation and Holiday Visitation sections.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+  // Mockup toggle only.
+  document.querySelectorAll('[data-y]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-y]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('[data-yr]').forEach(l => l.hidden = l.dataset.yr !== b.dataset.y);
+  }));
+</script>
+</body>
+</html>

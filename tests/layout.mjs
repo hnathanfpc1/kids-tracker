@@ -52,22 +52,22 @@ export async function layoutChecks(h) {
     const s = await open("home", "layout: home switch", homeO()); const p = s.page;
     const nav = await p.evaluate(() => { const n = document.querySelector("nav.pageswitch"), vis = !!n && n.getClientRects().length > 0; return { vis, links: n ? [...n.querySelectorAll("a")].map(a => [a.textContent.trim(), a.getAttribute("href"), a.getAttribute("aria-current")]) : null, signOut: document.getElementById("signOut").classList.contains("quiet") }; });
     await close(s);
-    expectAll(G, "signed-in home: switch shows Schedule (aria-current=page) and Activities (activities.html), quiet Sign out; only one link is current", [
-      ["switch visible", nav.vis, true], ["links", nav.links, [["Schedule", "./", "page"], ["Activities", "activities.html", null]]], ["sign out quiet", nav.signOut, true]]);
+    expectAll(G, "signed-in home: switch shows Schedule (aria-current=page), Activities (activities.html) and Holidays (#v=agree), quiet Sign out; only one link is current", [
+      ["switch visible", nav.vis, true], ["links", nav.links, [["Schedule", "./", "page"], ["Activities", "activities.html", null], ["Holidays", "#v=agree", null]]], ["sign out quiet", nav.signOut, true]]);
 
     const f = await open("family", "layout: family link no nav", { at: T_ACT, respond: fam(DBA, T_ACT.instant) });
-    const fl = await f.page.evaluate(() => ({ nav: [...document.querySelectorAll("nav.pageswitch, #homeBtns, #signOut")].filter(e => e.getClientRects().length > 0).length, sb: !!window.supabase, ed: !!window.KTEditor,
+    const fl = await f.page.evaluate(() => ({ nav: [...document.querySelectorAll("#homeBtns a, #homeBtns button, #signOut")].filter(e => e.getClientRects().length > 0).map(e => e.textContent.trim()), sb: !!window.supabase, ed: !!window.KTEditor,
       scripts: [...document.scripts].map(x => x.src).filter(x => /supabase|editor/.test(x)), sbTag: document.getElementById("sbSrc").type }));
     const reqs = f.reqs ? f.reqs.filter(u => /supabase|editor/.test(String(u.url || u))) : [];
     const cdn = f.cdn.length; await close(f);
-    expectAll(G, "family link: no switch, no Sign out, no supabase-js or editor.js loaded or requested", [["visible nav/buttons", fl.nav, 0], ["window.supabase", fl.sb, false], ["window.KTEditor", fl.ed, false], ["script srcs", fl.scripts, []], ["sbSrc tag stays inert", fl.sbTag, "text/plain"], ["cdn requests", cdn, 0], ["editor/supabase requests", reqs.length, 0]]);
+    expectAll(G, "family link: switch is only Schedule | Holidays (no Activities, no Sign out), no supabase-js or editor.js loaded or requested", [["visible nav/buttons", fl.nav, ["Schedule", "Holidays"]], ["window.supabase", fl.sb, false], ["window.KTEditor", fl.ed, false], ["script srcs", fl.scripts, []], ["sbSrc tag stays inert", fl.sbTag, "text/plain"], ["cdn requests", cdn, 0], ["editor/supabase requests", reqs.length, 0]]);
 
     for (const role of ["parent", "admin"]) {
       const r = await open("activities", `layout: activities as ${role}`, { at: T_ACT, fake: { db: clone(DBA), role } });
       const x = await r.page.evaluate(() => { const vis = e => !e.hidden && e.getClientRects().length > 0, n = document.getElementById("pageSwitch"), b = document.getElementById("backBtn");
         return { sw: vis(n), cur: [...n.querySelectorAll("[aria-current]")].map(a => a.textContent.trim()), back: vis(b), href: b.getAttribute("href"), links: [...n.querySelectorAll("a")].map(a => a.getAttribute("href")) }; });
       await close(r);
-      if (role === "parent") expectAll(G, "activities.html as parent: switch shown, Activities is aria-current, Schedule links to ./, Back to schedule hidden", [["switch", x.sw, true], ["current", x.cur, ["Activities"]], ["links", x.links, ["./", "activities.html"]], ["back", x.back, false]]);
+      if (role === "parent") expectAll(G, "activities.html as parent: switch shown, Activities is aria-current, Schedule links to ./, Holidays to ./#v=agree, Back to schedule hidden", [["switch", x.sw, true], ["current", x.cur, ["Activities"]], ["links", x.links, ["./", "activities.html", "./#v=agree"]], ["back", x.back, false]]);
       else expectAll(G, "activities.html as admin: unchanged (Back to schedule to admin.html, no switch)", [["switch", x.sw, false], ["back", x.back, true], ["href", x.href, "admin.html"]]);
     }
   }
