@@ -189,6 +189,8 @@ truthy("opening stamps last_used_at", (await db.query("select last_used_at from 
   const pl = (await as("authenticated", PARENT, "select public.feed_list() as l")).rows[0].l;
   eq("parent: feed_list shows only the parent's own links, with no secret, hash or other person's link", [pl.map(x => x.label), Object.keys(pl[0]).sort(), JSON.stringify(pl).includes(mine.token), JSON.stringify(pl).includes(adminLink.id)], [["Work calendar"], ["by", "created_at", "id", "label", "last_used_at", "revoked_at"], false, false]);
   await db.query("update public.feed_tokens set created_at = created_at - interval '1 hour' where id = $1", [adminLink.id]);   // the test runs inside one transaction, so now() ties; space them so "newest first" is testable
+  truthy("feed_create takes a transaction advisory lock before counting, so parallel creates cannot pass the caps together",
+    /pg_advisory_xact_lock/.test((await db.query("select prosrc from pg_proc where proname = 'feed_create' and pronamespace = 'public'::regnamespace")).rows[0].prosrc));
   const al = (await as("authenticated", ADMIN, "select public.feed_list() as l")).rows[0].l;
   eq("admin: feed_list shows both, newest first, with who made each", al.filter(x => x.revoked_at == null).map(x => [x.label, x.by]), [["Work calendar", "parent"], ["Heather phone", "admin"]]);
   eq("parent: revoking the admin's link does nothing (false, the same as no such link)", (await as("authenticated", PARENT, "select public.feed_revoke($1) as r", [adminLink.id])).rows[0].r, false);

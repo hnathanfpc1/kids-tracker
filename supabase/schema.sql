@@ -1034,6 +1034,7 @@ begin
   if char_length(v_label) not between 1 and 60 then
     raise exception 'Give the link a name of 1 to 60 characters' using errcode = '22023';
   end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('kt_feed_create'));   -- one create at a time, so parallel calls cannot slip past the caps below
   if (select count(*) from public.feed_tokens where revoked_at is null) >= 10
      or (v_role = 'parent' and (select count(*) from public.feed_tokens where revoked_at is null and owner = auth.uid()) >= 3) then
     raise exception 'Too many live calendar links. Revoke one first' using errcode = '54000';
