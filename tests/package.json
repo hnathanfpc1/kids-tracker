@@ -5,7 +5,10 @@
   "description": "Headless browser checks for Kids Tracker. Test tooling only, never shipped with the site.",
   "type": "module",
   "scripts": {
-    "test": "node run.mjs",
+    "test": "node run.mjs && node feed.mjs",
+    "test:feed": "node feed.mjs",
+    "test:feed-sql": "node feed-sql.mjs",
+    "sync:feed": "cp ../core.js ../supabase/functions/_shared/core.js && cp ../acts.js ../supabase/functions/_shared/acts.js",
     "baseline": "node run.mjs --update",
     "shots:before": "node run.mjs --shots=before",
     "shots:after": "node run.mjs --shots=after",

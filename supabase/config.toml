@@ -1,0 +1,6 @@
+# Only what the calendar feed needs. The rest of the project is managed in the Supabase dashboard.
+project_id = "ycckqkbtwncidyejtvil"
+
+[functions.feed]
+# Calendar apps cannot send a sign-in header. The link's hash is checked inside the function instead.
+verify_jwt = false

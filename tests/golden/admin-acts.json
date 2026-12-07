@@ -7,7 +7,8 @@
   "swap_details.select",
   "share_links.select",
   "get_editor_schedule",
-  "contacts.select"
+  "contacts.select",
+  "feed_list"
  ],
  "panel": {
   "shown": true,

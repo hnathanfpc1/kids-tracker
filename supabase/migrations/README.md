@@ -1,6 +1,6 @@
 # Database migrations
 
-Every database change goes here as a new numbered file. The next free number is `10`.
+Every database change goes here as a new numbered file. The next free number is `11`.
 
 ## Already run in the live project
 
@@ -21,6 +21,14 @@ Run after 06 to 08, and before any `parent` row is added. Steps, the Supabase ch
 | # | File | What it does | Run in the live project? |
 |---|---|---|---|
 | 09 | `09_harden_sign_in.sql` | Adds `app_users.user_id` (nullable, unique when set; no foreign key into `auth`) and pins the existing admin rows to their accounts (admin rows only, never parent rows). `my_role()` finds the signed-in person by user id in `auth.users` and counts them only if their row is pinned to that id, the email matches, and the account is confirmed, not deleted, not banned, not anonymous and not SSO. A row with no `user_id` grants nothing. Same signature and grants. Revokes the PostgreSQL 17 `maintain` right on our tables (skipped on older versions). Stops without changing anything if no admin row would pass. `get_schedule` and `get_editor_schedule` are untouched | Yes, 2026-11-21 |
+
+## Calendar feed
+
+Branch `feature/calendar-feed`. Not run yet. Steps and checks are in `RUN-10.md`. Ship this before deploying the Edge Function in `supabase/functions/feed`.
+
+| # | File | What it does | Run in the live project? |
+|---|---|---|---|
+| 10 | `10_calendar_feed.sql` | Table `feed_tokens` (owner, label, created_at, last_used_at, revoked_at, SHA-256 hash of the link, rate limit counters). Row level security on, no policy, nothing granted to the public key or signed-in users. Admin-only `feed_create(label)` (makes the link from 32 random bytes and returns it once), `feed_list()`, `feed_revoke(id)`. Service-role-only `feed_open(hash, limit, window)` and `kt_feed_payload(from, to)`. No existing table, rule, trigger or function is changed | No |
 
 ## Activities (Phase 1)
 

@@ -58,6 +58,7 @@ import { ACTS_LIB, actsStaticChecks, activityChecks } from "./acts.mjs";
 import { importUnitChecks, importPageChecks } from "./import.mjs";
 import { parentChecks } from "./parent.mjs";
 import { homeChecks } from "./home.mjs";
+import { feedUiChecks } from "./feed-ui.mjs";
 import { layoutChecks } from "./layout.mjs";
 import { agreeUnitChecks, agreePageChecks } from "./agree.mjs";
 
@@ -1142,7 +1143,7 @@ async function main() {
         ["wrong password: what was sent", wrong.calls, [{ auth: "signInWithPassword", email: "admin@example.test" }]],
         ["wrong password: message and view", [wrong.msg, wrong.shown], ["That email and password didn't match. Check them and try again.", ["vSignin"]]],
         ["right password: first call", right.calls[0], { auth: "signInWithPassword", email: "admin@example.test" }],
-        ["right password: then the role check, the five table reads, and (after the page shows) activities and text contacts", right.calls.slice(1).map(c => c.rpc || `${c.table}.${c.op}`), ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select"]],
+        ["right password: then the role check, the five table reads, and (after the page shows) activities, text contacts and the calendar feed list", right.calls.slice(1).map(c => c.rpc || `${c.table}.${c.op}`), ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select", "feed_list"]],
         ["right password: view", right.shown, ["vApp"]]]);
       const stray = s.errors.filter(e => !sriRefusal(e));
       check("sign-in", "no console errors anywhere in the sign-in flow (empty link, link sent, wrong password, signed in)", !stray.length, stray);
@@ -1338,6 +1339,9 @@ async function main() {
 
     // ---- One address for Brett: the signed-in home on index.html with no k=. In tests/home.mjs ----
     await homeChecks({ ...H, captureFamily, SB_PINNED, SB_SHA384, T30 });
+
+    // ---- Calendar feed section on the admin page. In tests/feed-ui.mjs ----
+    await feedUiChecks(H);
 
     // ---- Layout and navigation slice (switch, two columns, NS, empty days). In tests/layout.mjs ----
     await layoutChecks(H);

@@ -508,7 +508,7 @@ export async function activityChecks(h) {
     check("acts admin", "admin page with a kid, activities, handoffs in range and recent switches: the Activities panel renders (read only) with no console error, and the header has an Activities button to activities.html",
       g.panel.shown && g.panel.days.length === 6 && g.panel.editButtons === 0 && !g.errors.length && g.button && g.button.shown && g.button.href === "activities.html" && g.button.text === "Activities",
       [JSON.stringify(g.button), `panel shown ${g.panel.shown}, ${g.panel.days.length} days, ${g.panel.editButtons} edit controls`, ...g.errors]);
-    expectAll("acts admin", "admin load reads the custody tables, then get_editor_schedule and contacts", [["calls", g.calls, ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select"]]]);
+    expectAll("acts admin", "admin load reads the custody tables, then get_editor_schedule, contacts and feed_list", [["calls", g.calls, ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select", "feed_list"]]]);
     const strip = days => days.map(d => ({ date: d.date, chip: d.chip, handoff: d.handoff, events: d.events.map(e => ({ id: e.id, go: e.go, gear: e.gear, title: e.title })) }));
     expectAll("acts admin", "admin Activities panel (Next 30 days) and December markers match the family page day for day (who has the kids, handoffs, pack lists, times, gear)", [
       ["panel", strip(g.panelMonth.days), strip(fam1.p.days)], ["markers", g.marksDec.map(c => c.dots), fam1.m.map(c => c.dots)]]);
