@@ -37,10 +37,11 @@ select
      and proname in ('feed_create', 'feed_list', 'feed_revoke', 'feed_open', 'kt_feed_payload'))        as functions,
   has_table_privilege('anon', 'public.feed_tokens', 'select')                                           as anon_can_read,
   has_table_privilege('authenticated', 'public.feed_tokens', 'select')                                  as signed_in_can_read,
-  (select count(*) from public.feed_tokens)                                                             as links;
+  (select count(*) from public.feed_tokens)                                                             as links,
+  (select extnamespace::regnamespace::text from pg_extension where extname = 'pgcrypto')                as pgcrypto_in;
 ```
 
-**What you should see, one row:** `rls_on` true, `policies` 0, `functions` 5, `anon_can_read` false, `signed_in_can_read` false, `links` 0.
+**What you should see, one row:** `rls_on` true, `policies` 0, `functions` 5, `anon_can_read` false, `signed_in_can_read` false, `links` 0, `pgcrypto_in` extensions (if it says `public`, tell the developer before making a link: `feed_create` looks for it in `extensions`).
 
 ## Step 3: deploy the Edge Function
 
@@ -82,6 +83,12 @@ Uncertain: his employer may block subscribing to outside calendars. If the optio
 ## Revoke a link
 
 Admin page, Calendar feed, **Revoke** next to the name, then **Revoke** to confirm. The link answers 404 from the next request. His calendar app keeps showing the last events it downloaded until it refreshes and finds the link gone. Uncertain how each app treats that; if he should lose the events at once, ask him to remove the subscribed calendar.
+
+## Things to know before you give it to anyone
+
+- **A subscribed calendar is a copy.** The feed reaches 30 days back to 12 months ahead and includes the kids' names, places and addresses. The family link reaches 7 days back to 60 ahead. Once Brett's calendar app has downloaded it, that copy stays in his calendar (and his employer's systems) until the app refreshes, and he could share it. Revoking stops new downloads, it does not recall what was already downloaded.
+- **The link is in the web address.** Supabase's request logs probably record the address, so the link is probably visible to people who can read your project's logs, and calendar providers keep the address they subscribed to. Uncertain; can't be checked from here. Treat a link as a password, and revoke any you stop using.
+- **Rate limit:** 20 requests per link per 10 minutes. A request with an unknown link is not limited by this (only live links are counted). Guessing a link is not a realistic risk (256 bits), but anyone can make requests that cost a function call each. Watch the Edge Function usage in Supabase if that ever matters.
 
 ## What is in the feed
 

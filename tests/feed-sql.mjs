@@ -98,6 +98,11 @@ const denied = r => !!r.error && /permission denied|not allowed/i.test(r.error);
   eq("columns: owner, label, created_at, last_used_at, revoked_at, plus the hash, id and rate limit counters", cols, ["id", "owner", "label", "token_hash", "created_at", "last_used_at", "revoked_at", "hit_window_start", "hit_count"]);
 }
 
+{
+  const sp = (await db.query("select proname, proconfig::text as c from pg_proc where pronamespace = 'public'::regnamespace and proname in ('feed_create','feed_list','feed_revoke','feed_open','kt_feed_payload') order by 1")).rows;
+  truthy("every feed function pins its search_path, and feed_create's starts with pg_catalog so nothing in public can shadow gen_random_bytes", sp.length === 5 && sp.every(r => /search_path/.test(r.c)) && /search_path=pg_catalog, extensions/.test(sp.find(r => r.proname === "feed_create").c), JSON.stringify(sp));
+}
+
 // ---------- anon: denied everywhere ----------
 for (const [what, sql, params] of [
   ["select from feed_tokens", "select * from public.feed_tokens", []],
@@ -177,8 +182,8 @@ const now = Date.parse("2026-12-07T15:00:00Z");
 const pay = (await as("service_role", "", "select public.kt_feed_payload('2026-11-07', '2027-12-07') as p")).rows[0].p;
 {
   const s = JSON.stringify(pay);
-  eq("kt_feed_payload has the schedule and activity keys and nothing else", Object.keys(pay).sort(), ["breaks", "changed_at", "comments", "events", "kids", "log", "places", "settings", "swaps", "teams", "window"]);
-  const marks = ["ICAL-SECRET-MARK", "UID-SECRET-MARK", "PRIVATE-ALPHA", "HOME-ADDR-MARK", "pnote", "track_from", "ical_url", "\"lat\"", "\"lng\"", "555-555"];
+  eq("kt_feed_payload has the schedule and activity keys and nothing else: no comments, no change log", Object.keys(pay).sort(), ["breaks", "changed_at", "events", "kids", "places", "settings", "swaps", "teams", "window"]);
+  const marks = ["ICAL-SECRET-MARK", "UID-SECRET-MARK", "PRIVATE-ALPHA", "HOME-ADDR-MARK", "UNSHARED-", "pnote", "track_from", "ical_url", "\"lat\"", "\"lng\"", "555-555"];
   eq("it holds no private note, calendar link, coordinates, home address, phone number or totals date", marks.filter(m => s.includes(m)), []);
   const js = P.activities(fx, "2026-11-07", "2027-12-07", false, now);
   eq("the events in the real SQL answer are the events the test mirror (and so the page tests) expect", pay.events.map(e => e.id).sort(), js.events.map(e => e.id).sort());

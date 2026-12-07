@@ -1019,7 +1019,7 @@ revoke all on public.feed_tokens from public, anon, authenticated;
 -- Admin only. At most 10 live links at a time.
 -- ---------------------------------------------------------------
 create or replace function public.feed_create(p_label text)
-returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+returns jsonb language plpgsql security definer set search_path = pg_catalog, extensions as $$
 declare
   v_label text := btrim(coalesce(p_label, ''));
   v_token text;
@@ -1113,11 +1113,12 @@ grant  execute on function public.feed_open(text, integer, integer) to service_r
 
 -- ---------------------------------------------------------------
 -- Edge Function only: the schedule and all activities from p_from to p_to, built by the same two internal functions
--- the app reads (kt_schedule_core and kt_activities with the signed-in editor view). Nothing is copied by whole row.
+-- the app reads (kt_schedule_core and kt_activities with the signed-in editor view), with the comments and the change log
+-- taken out: the feed never shows them, so they never leave the database. Nothing is copied by whole row.
 -- ---------------------------------------------------------------
 create or replace function public.kt_feed_payload(p_from date, p_to date)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select public.kt_schedule_core() || public.kt_activities(p_from, p_to, false)
+  select public.kt_schedule_core() || (public.kt_activities(p_from, p_to, false) - 'comments' - 'log')
 $$;
 revoke execute on function public.kt_feed_payload(date, date) from public, anon, authenticated;
 grant  execute on function public.kt_feed_payload(date, date) to service_role;

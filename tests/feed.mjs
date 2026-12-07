@@ -32,7 +32,7 @@ const db = { ...J("db.json"), ...J("acts.json") };
 const NOW = Date.parse("2026-12-07T15:00:00Z");     // Mon Dec 7, 2026, 10 a.m. Eastern
 const W = feedWindow(NOW);
 // What kt_feed_payload(from, to) returns: the schedule core plus every activity in the range, editor view.
-const payloadOf = (d, now = NOW, w = feedWindow(now)) => ({ ...P.core(d), ...P.activities(d, w.from, w.to, false, now) });
+const payloadOf = (d, now = NOW, w = feedWindow(now)) => { const { comments, log, ...a } = P.activities(d, w.from, w.to, false, now); return { ...P.core(d), ...a }; };   // kt_feed_payload takes the comments and the change log out
 const feedOf = (d = db, now = NOW) => { const w = feedWindow(now); return buildFeed({ payload: payloadOf(d, now, w), nowMs: now, from: w.from, to: w.to }); };
 const ics = await feedOf();
 
@@ -217,6 +217,13 @@ const byUid = text => new Map(validate(text).evs.map(e => [prop(e, "UID"), e]));
   d2.events.find(e => e.day === "2026-12-01").note = nasty;
   const text = await feedOf(d2), vv = validate(text), e = vv.evs.find(x => prop(x, "DTSTART") === "20261201T173000");
   eq("commas, semicolons, backslashes, newlines and emoji survive escaping and folding, lines stay under 75 octets", [vv.errs, unesc(prop(e, "DESCRIPTION")).includes(nasty.trimEnd().replace(/\s+$/, ""))], [[], true]);
+  // Hostile text in every free-text field: nothing may start a new line or property, in any reader.
+  const d3 = JSON.parse(JSON.stringify(db)), evil = "A\u2028BEGIN:VEVENT\u2029X\u0085Y\u0080Z\r\nDESCRIPTION:injected\rSTATUS:CANCELLED";
+  const e3 = d3.events.find(e => e.day === "2026-12-01"); e3.note = evil; e3.title = evil; e3.place_text = evil; d3.places[0].name = evil; d3.teams[0].note = evil; d3.kids[0].name = evil; d3.swaps[0].caregiver = evil;
+  const t3 = await feedOf(d3), v3 = validate(t3);
+  eq("hostile text cannot add lines, properties or events (CRLF, CR, U+2028, U+2029, U+0085, C1 controls)", [v3.errs, /[\u0080-\u009F\u2028\u2029]/.test(t3), t3.split("\r\n").filter(l => l === "BEGIN:VEVENT").length, v3.evs.length], [[], false, v3.evs.length, v3.evs.length]);   // (more events than before is fine: a caregiver name splits a stretch)
+  eq("the same text read the way Python's splitlines and JavaScript's split on every Unicode line break would: no extra lines", t3.split(/\r\n|[\n\r\u0085\u2028\u2029\u000B\u000C]/).length, t3.split("\r\n").length);
+  truthy("no description or summary has a doubled period", v.evs.every(e => !/\.\./.test(unesc(prop(e, "DESCRIPTION") || "") + unesc(prop(e, "SUMMARY")))), v.evs.map(e => unesc(prop(e, "DESCRIPTION") || "")).find(x => /\.\./.test(x)));
   eq("Eastern 'today' does not flip at 8 p.m. UTC-4 evening: 2026-12-08 00:30 UTC is still Dec 7 in New York", easternDay(Date.parse("2026-12-08T00:30:00Z")), "2026-12-07");
 }
 

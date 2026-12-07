@@ -10,7 +10,9 @@ Heather's request, 2026-12-07: Brett subscribes from his work calendar. A static
 - **Window:** 30 days back to 365 days ahead, Eastern time.
 - **Custody events:** one all-day event for each stretch with the same holder, holiday and switch. Id is the stretch's first day, so it stays put as the window slides. Activities: timed events in America/New_York with a VTIMEZONE; id is a hash of the activity id so no database id leaves the server. DTSTAMP, LAST-MODIFIED and SEQUENCE come from when the thing last changed, so calendars update in place.
 - **Everything is marked transparent** (free, not busy) so it never blocks his work calendar.
-- **Left out on purpose:** activity comments (a conversation, changes too often for a calendar), the change log, totals, private notes.
+- **Left out on purpose:** activity comments (a conversation, changes too often for a calendar), the change log, totals, private notes. `kt_feed_payload` removes the comments and the log before they leave the database, so one future edit cannot print them.
+- **Escaping:** commas, semicolons, backslashes and newlines are escaped; C1 controls and U+2028, U+2029 become spaces, so no reader can split a line inside user text.
+- **Security review (2026-12-07):** first pass said hold on four items, all fixed here (payload without comments and log, Unicode line separators, `feed_create` search_path, double period). Not fixed: no limit on requests with an unknown link (documented in RUN-10); link visible in the web address (documented).
 - **Rate limit:** 20 requests per link per 10 minutes, counted in the database (so it holds across function instances). Over the limit gets 429.
 - **Logging:** one line per request with the link's label and a timestamp. Never the link.
 

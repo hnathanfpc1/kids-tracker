@@ -42,7 +42,8 @@ export async function sha256Hex(text) {
 const text = v => String(v == null ? "" : v)
   .replace(/\r\n|\r/g, "\n")
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
-  .replace(/\\/g, "\\\\").replace(/[;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
+  .replace(/[\u0080-\u009F\u2028\u2029]/g, " ")   // C1 controls and the Unicode line and paragraph separators: some readers split lines on them
+  .replace(/\\/g,"\\\\").replace(/[;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
 // Lines are folded at 75 octets (UTF-8), never inside a character. A continuation line starts with one space.
 function fold(line) {
   const enc = new TextEncoder();
@@ -101,10 +102,10 @@ export async function buildFeed({ payload, nowMs, from, to }) {
     const desc = [];
     if (hol && HOL[hol.key]) desc.push(`Holiday schedule: ${HOL[hol.key].n}.`);
     if (rec) { const why = famWhy(rec); desc.push(`Switched from the schedule.${why ? " " + (/[.!?]$/.test(why) ? why : why + ".") : ""}`); }
-    if (r.start > first) { const t = handoffTime(r.start); if (t) desc.push(`Starts ${t}.`); }
+    if (r.start > first) { const t = handoffTime(r.start); if (t) desc.push(`Starts ${t.replace(/\.?$/, ".")}`); }   // a handoff time can already end in a period ("5:30 p.m.")
     if (r.end < last && holderKey(r.end + 1) !== holderKey(r.end)) {
       const t = handoffTime(r.end + 1), nx = nameOf(actual(r.end + 1), recOf(r.end + 1));
-      desc.push(`Handoff to ${nx}${t ? " " + t : ""}.`);
+      desc.push(`Handoff to ${nx}${t ? " " + t : ""}`.replace(/\.?$/, "."));
     }
     out.push({ sort: [r.start, 0, ""], rows: vevent({
       uid: `custody-${dateVal(r.start)}@${UID_DOMAIN}`, stamp: base,
