@@ -1,6 +1,6 @@
 ---
 name: security
-description: Kids Tracker security review. Use before every commit that will be pushed and before anything is presented as done. Checks for secrets and personal data in the public repo and confirms the database rules were not weakened.
+description: Kids Tracker security review. Use ONLY when Heather explicitly asks for a security review; never run it automatically after a change. Checks for secrets and personal data in the public repo and confirms the database rules were not weakened.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
