@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./private/**)",
+      "Read(./tests/node_modules/**)",
+      "Read(./tests/output/**)",
+      "Read(./tests/package-lock.json)",
+      "Read(./docs/mockups/screens/**)",
+      "Read(./import-samples/**)",
+      "Read(./exports/**)",
+      "Read(./backups/**)",
+      "Read(./archive/**)",
+      "Read(./supabase/.temp/**)",
+      "Read(./supabase/.branches/**)",
+      "Read(./supabase/.env)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.local.sql)",
+      "Read(./**/*.local.js)",
+      "Read(./**/*.ics)",
+      "Read(./**/*.dump)",
+      "Read(./**/*.csv)"
+    ]
+  }
+}

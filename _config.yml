@@ -5,6 +5,7 @@ exclude:
   - tests
   - private
   - CLAUDE.md
+  - AGENTS.md
   - README.md
   - package.json
   - package-lock.json
