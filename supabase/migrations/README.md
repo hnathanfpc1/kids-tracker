@@ -30,6 +30,7 @@ Branch `feature/calendar-feed`. Not run yet. Steps and checks are in `RUN-10.md`
 |---|---|---|---|
 | 10 | `10_calendar_feed.sql` | Table `feed_tokens` (owner, label, created_at, last_used_at, revoked_at, SHA-256 hash of the link, rate limit counters). Row level security on, no policy, nothing granted to the public key or signed-in users. `feed_create(label)` (makes the link from 32 random bytes and returns it once), `feed_list()`, `feed_revoke(id)`, for admin (all links) and parent (his own links only, 3 live at most). Service-role-only `feed_open(hash, limit, window)` and `kt_feed_payload(from, to)`. No existing table, rule, trigger or function is changed | No |
 | 11 | `11_kt_backup_rls.sql` | Row level security on (no policy) for `kt_backup.app_users_20261121` and `kt_backup.functions_20261121`, which the Supabase advisor flagged. That schema is not exposed to the API and the public key and signed-in users have no grants on these tables, so behavior is unchanged. Run 2026-12-07 after a rolled-back dry run | No |
+| 12 | `12_rls_auto_enable_lockdown.sql` | Revokes EXECUTE on the Supabase-managed `public.rls_auto_enable()` (the function behind the `ensure_rls` event trigger) from public, anon and authenticated, and grants it to service_role. Nothing in the app calls it; the event trigger still works because event triggers do not check EXECUTE. The function and the trigger stay in place. Run 2026-12-07 after a rolled-back dry run | No |
 
 ## Activities (Phase 1)
 
@@ -97,4 +98,4 @@ One call, one transaction, run as `postgres`: `DRYRUN-09-pre.sql`, `09`, `DRYRUN
 - Each file must be able to run as one unit inside a single transaction (for example, no `create index concurrently`).
 - Also update `../schema.sql` so it always shows the full current structure.
 - Heather runs each file in Supabase: SQL Editor, New query, paste, Run.
-- The live project also has a Supabase-managed function, `rls_auto_enable()`, with an event trigger named `ensure_rls`. Leave it alone. Still turn row level security on explicitly for every new table.
+- The live project also has a Supabase-managed function, `rls_auto_enable()`, with an event trigger named `ensure_rls`. Leave it and the trigger in place (migration 12 only revokes EXECUTE on the function from public, anon and authenticated; the trigger keeps working). Still turn row level security on explicitly for every new table.

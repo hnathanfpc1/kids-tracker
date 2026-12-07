@@ -246,6 +246,38 @@ const pay = (await as("service_role", "", "select public.kt_feed_payload('2026-1
   truthy("no log line or response holds the link", !JSON.stringify(logs).includes(tok) && !body.includes(tok));
 }
 
+// ---------- migration 12: rls_auto_enable() is not callable by the public key or signed-in users ----------
+// The live function is Supabase-managed and not in schema.sql, so the test makes a stand-in with the same body and the same
+// default grants a Supabase project gives new functions (anon, authenticated, service_role), plus the ensure_rls event trigger.
+{
+  await db.exec(`
+create function public.rls_auto_enable() returns event_trigger language plpgsql security definer set search_path to 'pg_catalog' as $f$
+declare cmd record; tbl name;
+begin
+  for cmd in select * from pg_event_trigger_ddl_commands() where command_tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') and object_type in ('table', 'partitioned table') loop
+    if cmd.schema_name is not null and cmd.schema_name in ('public') then
+      select c.relname into tbl from pg_catalog.pg_class c where c.oid = cmd.objid;
+      execute format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);
+    end if;
+  end loop;
+end $f$;
+create event trigger ensure_rls on ddl_command_end when tag in ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') execute function public.rls_auto_enable();`);
+  const can = async r => (await db.query("select has_function_privilege($1, 'public.rls_auto_enable()', 'execute') as h", [r])).rows[0].h;
+  eq("control: before migration 12 the stand-in is callable by anon and signed-in users, as on the live project", [await can("anon"), await can("authenticated")], [true, true]);
+  const m12 = fs.readFileSync(path.join(ROOT, "supabase/migrations/12_rls_auto_enable_lockdown.sql"), "utf8");
+  await db.exec(m12);
+  await db.exec(m12);
+  rec("migration 12 runs, and is safe to run again", true);
+  eq("anon and signed-in users cannot execute rls_auto_enable(); service_role and the owner still can", [await can("anon"), await can("authenticated"), await can("service_role"), await can("postgres")], [false, false, true, true]);
+  eq("the PUBLIC pseudo-role holds no EXECUTE either", (await db.query("select count(*)::int as n from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where p.proname = 'rls_auto_enable' and a.grantee = 0")).rows[0].n, 0);
+  truthy("anon calling it through the API is denied", denied(await as("anon", "", "select public.rls_auto_enable()")), "");
+  truthy("a signed-in admin calling it is denied", denied(await as("authenticated", ADMIN, "select public.rls_auto_enable()")), "");
+  truthy("a signed-in parent calling it is denied", denied(await as("authenticated", PARENT, "select public.rls_auto_enable()")), "");
+  await db.exec("create table public.kt_probe_new_table (id int)");
+  eq("the ensure_rls event trigger still turns on RLS for a new public table after the revoke", (await db.query("select relrowsecurity as r from pg_class where oid = 'public.kt_probe_new_table'::regclass")).rows[0].r, true);
+  await db.exec("drop table public.kt_probe_new_table");
+}
+
 let bad = 0;
 results.forEach(r => { if (!r.ok) bad++; console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.ok || !r.detail ? "" : "\n      " + r.detail}`); });
 console.log(`\n${results.length - bad} passed, ${bad} failed`);
