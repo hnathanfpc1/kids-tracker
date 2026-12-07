@@ -86,8 +86,8 @@ export async function homeChecks(h) {
     const st = await state(s);
     check(G, "family link (k=TOKEN): zero requests to the supabase-js CDN or editor.js, no supabase or KTEditor object, no executable supabase script tag", !s.cdn.length && !s.reqs.some(x => /editor\.js/.test(x)) && !d.sb && !d.editor && !d.scripts.length,
       [`cdn: ${s.cdn.join(", ") || "none"}`, `same-origin requests: ${s.reqs.join(", ")}`, JSON.stringify({ ...d, vis: undefined })]);
-    expectAll(G, "family link: shows the schedule, no sign-in card, the switch has only Schedule | Agreement (no Activities, no Sign out), header is not in home mode, one get_schedule call with the token", [
-      ["content", st.content, true], ["signin card", st.signin, false], ["buttons", st.homeBtns, ["Schedule (current)", "Agreement -> #v=agree"]], ["head class", st.headClass, "fam-head"], ["family calls", s.famCalls.map(c => c.body && c.body.p_token), ["TESTTOKEN"]], ["errors", errs(s), []]]);
+    expectAll(G, "family link: shows the schedule, no sign-in card, the switch has only Schedule | Holidays (no Activities, no Sign out), header is not in home mode, one get_schedule call with the token", [
+      ["content", st.content, true], ["signin card", st.signin, false], ["buttons", st.homeBtns, ["Schedule (current)", "Holidays -> #v=agree"]], ["head class", st.headClass, "fam-head"], ["family calls", s.famCalls.map(c => c.body && c.body.p_token), ["TESTTOKEN"]], ["errors", errs(s), []]]);
     // Same capture the family goldens cover, kept for the comparison with the home below.
     r.famBase = (await captureFamily(s)).out;
     await close(s);
@@ -124,8 +124,8 @@ export async function homeChecks(h) {
   {
     const s = await open("home", "home: parent signed in", baseOpts()), p = s.page;
     const st = await state(s);
-    expectAll(G, "parent signed in: lands on the family view with the Schedule | Activities | Agreement switch (Schedule current, Activities -> activities.html) and Sign out in the header, no sign-in card, no message", [
-      ["content", st.content, true], ["signin", st.signin, false], ["msg", st.msgShown, false], ["buttons", st.homeBtns, ["Schedule (current)", "Activities -> activities.html", "Agreement -> #v=agree", "Sign out"]], ["head class", st.headClass, "fam-head home"], ["errors", errs(s), []]]);
+    expectAll(G, "parent signed in: lands on the family view with the Schedule | Activities | Holidays switch (Schedule current, Activities -> activities.html) and Sign out in the header, no sign-in card, no message", [
+      ["content", st.content, true], ["signin", st.signin, false], ["msg", st.msgShown, false], ["buttons", st.homeBtns, ["Schedule (current)", "Activities -> activities.html", "Holidays -> #v=agree", "Sign out"]], ["head class", st.headClass, "fam-head home"], ["errors", errs(s), []]]);
     // Month by month and every holiday day sheet, same capture as the family link
     const cap = await captureFamily(s, { privacyMarks: [PNOTE_MARK, ...BASE_DB.share_links.map(l => l.token), "#k=", "k=TESTTOKEN"] });
     r.homeBase = cap.out;
@@ -262,7 +262,7 @@ export async function homeChecks(h) {
     await takeCalls(s); await p.locator("#famRetry").click(); await waitContent(s); await settle(s);
     const st2 = await state(s), c = rail(await takeCalls(s));
     expectAll(G, "Try again works when the next call succeeds: schedule and header buttons show, retry message gone, calls are my_role then get_editor_schedule only", [
-      ["content", st2.content, true], ["msg", st2.msgShown, false], ["buttons", st2.homeBtns, ["Schedule (current)", "Activities -> activities.html", "Agreement -> #v=agree", "Sign out"]], ["calls", c, ["rpc:get_editor_schedule", "rpc:my_role"]], ["errors", errs(s), []]]);
+      ["content", st2.content, true], ["msg", st2.msgShown, false], ["buttons", st2.homeBtns, ["Schedule (current)", "Activities -> activities.html", "Holidays -> #v=agree", "Sign out"]], ["calls", c, ["rpc:get_editor_schedule", "rpc:my_role"]], ["errors", errs(s), []]]);
     await close(s);
   }
   {
@@ -360,7 +360,7 @@ export async function homeChecks(h) {
     await Promise.all([p.waitForEvent("load"), p.evaluate(() => { location.hash = "#k=TESTTOKEN"; })]);
     await p.waitForFunction(() => !document.getElementById("famContent").hidden, null, { timeout: 8000 });
     const st = await state(s);
-    check(G, "changing the address from the home to #k=TOKEN restarts in family-link mode: family view, one get_schedule call, only the Schedule | Agreement switch", st.content && eq(st.homeBtns, ["Schedule (current)", "Agreement -> #v=agree"]) && s.famCalls.length === 1, JSON.stringify({ st, fam: s.famCalls.length }));
+    check(G, "changing the address from the home to #k=TOKEN restarts in family-link mode: family view, one get_schedule call, only the Schedule | Holidays switch", st.content && eq(st.homeBtns, ["Schedule (current)", "Holidays -> #v=agree"]) && s.famCalls.length === 1, JSON.stringify({ st, fam: s.famCalls.length }));
     s.cdnWant = 1;
     await close(s);
   }
@@ -404,7 +404,7 @@ export async function homeChecks(h) {
     const s = await open("activities", `home: activities back as ${role}`, { at: T_ACT, fake: { db: clone(DBA), role } });
     const b = await s.page.evaluate(() => { const e = document.getElementById("backBtn"), n = document.getElementById("pageSwitch"), vis = x => !x.hidden && x.getClientRects().length > 0;
       return { shown: vis(e), href: e.getAttribute("href"), sw: vis(n) ? [...n.children].map(a => `${a.textContent.trim()} ${a.getAttribute("aria-current") === "page" ? "(current)" : "-> " + a.getAttribute("href")}`) : null, signOutQuiet: document.getElementById("signOut").classList.contains("quiet") }; });
-    if (role === "parent") expectAll(G, "activities.html as parent: Back to schedule is hidden; the Schedule | Activities | Agreement switch shows Activities current, Schedule linking to ./ and Agreement to ./#v=agree; Sign out is quiet", [["back shown", b.shown, false], ["switch", b.sw, ["Schedule -> ./", "Activities (current)", "Agreement -> ./#v=agree"]], ["sign out quiet", b.signOutQuiet, true]]);
+    if (role === "parent") expectAll(G, "activities.html as parent: Back to schedule is hidden; the Schedule | Activities | Holidays switch shows Activities current, Schedule linking to ./ and Holidays to ./#v=agree; Sign out is quiet", [["back shown", b.shown, false], ["switch", b.sw, ["Schedule -> ./", "Activities (current)", "Holidays -> ./#v=agree"]], ["sign out quiet", b.signOutQuiet, true]]);
     else expectAll(G, "activities.html as admin (unchanged): Back to schedule is shown and goes to admin.html, no page switch, Sign out not quiet", [["shown", b.shown, true], ["href", b.href, want], ["switch", b.sw, null], ["sign out quiet", b.signOutQuiet, false]]);
     await close(s);
   }

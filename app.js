@@ -344,7 +344,7 @@
   function setAdminAgree(on, keepMain) {
     const b = $("agreeBtn"), a = $("aAgree"); if (!b || !a) return;
     a.hidden = !on; if (keepMain !== false) $("vApp").hidden = on;
-    b.textContent = on ? "Back to schedule" : "Agreement"; b.setAttribute("aria-pressed", String(on));
+    b.textContent = on ? "Back to schedule" : "Holidays"; b.setAttribute("aria-pressed", String(on));
     if (on) { rebuild(); renderAgree(); window.scrollTo(0, 0); }
   }
   const famUrl = tok => new URL("./", location.href).href + "#k=" + tok;

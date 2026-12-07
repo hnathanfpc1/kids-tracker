@@ -127,8 +127,8 @@ export async function agreePageChecks(h) {
     await close(s);
     expectAll(G, "family link: opens on Schedule; Agreement shows the view with the token kept (#k=TESTTOKEN&v=agree); a refresh stays on Agreement; Schedule returns and drops v=agree; no link carries the token; no sign-in code loads", [
       ["start", a, { sched: true, agree: false, hash: "#k=TESTTOKEN", cur: ["Schedule"], rows: 0 }],
-      ["agreement", { ...b, rows: b.rows > 0 }, { sched: false, agree: true, hash: "#k=TESTTOKEN&v=agree", cur: ["Agreement"], rows: true }],
-      ["after refresh", { agree: c.agree, hash: c.hash, cur: c.cur }, { agree: true, hash: "#k=TESTTOKEN&v=agree", cur: ["Agreement"] }],
+      ["agreement", { ...b, rows: b.rows > 0 }, { sched: false, agree: true, hash: "#k=TESTTOKEN&v=agree", cur: ["Holidays"], rows: true }],
+      ["after refresh", { agree: c.agree, hash: c.hash, cur: c.cur }, { agree: true, hash: "#k=TESTTOKEN&v=agree", cur: ["Holidays"] }],
       ["back", { sched: d.sched, agree: d.agree, hash: d.hash, cur: d.cur }, { sched: true, agree: false, hash: "#k=TESTTOKEN", cur: ["Schedule"] }],
       ["links with the token", leaks, []], ["supabase or editor loaded", sb, false]]);
   }
@@ -147,7 +147,7 @@ export async function agreePageChecks(h) {
     const s = await open("home", "agreement: home", { at: T_ACT, hash: "#v=agree", fake: { db: clone(BASE_DB), role: "parent" } });
     await s.page.waitForFunction(() => !document.getElementById("famAgree").hidden, null, { timeout: 8000 }).catch(() => {});
     const a = await st(s); await close(s);
-    expectAll(G, "signed-in home opened at ./#v=agree shows the Agreement view with Agreement current", [["view", { agree: a.agree, sched: a.sched, cur: a.cur, has: a.rows > 0 }, { agree: true, sched: false, cur: ["Agreement"], has: true }]]);
+    expectAll(G, "signed-in home opened at ./#v=agree shows the Agreement view with Agreement current", [["view", { agree: a.agree, sched: a.sched, cur: a.cur, has: a.rows > 0 }, { agree: true, sched: false, cur: ["Holidays"], has: true }]]);
   }
 
   // ---- Admin: Agreement button swaps the workspace and back ----
@@ -160,8 +160,8 @@ export async function agreePageChecks(h) {
     await p.locator("#agreeBtn").click(); await settle(s); const c = await v();
     await close(s);
     expectAll(G, "admin: Agreement swaps the workspace for the view (button reads Back to schedule), the school-year switch works, and Back to schedule restores the workspace", [
-      ["start", a, { app: true, agree: false, btn: "Agreement", pressed: "false", rows: 0 }], ["open", { ...b, rows: b.rows > 0 }, { app: false, agree: true, btn: "Back to schedule", pressed: "true", rows: true }],
-      ["year switch", yr, "2027-28"], ["back", { app: c.app, agree: c.agree, btn: c.btn }, { app: true, agree: false, btn: "Agreement" }]]);
+      ["start", a, { app: true, agree: false, btn: "Holidays", pressed: "false", rows: 0 }], ["open", { ...b, rows: b.rows > 0 }, { app: false, agree: true, btn: "Back to schedule", pressed: "true", rows: true }],
+      ["year switch", yr, "2027-28"], ["back", { app: c.app, agree: c.agree, btn: c.btn }, { app: true, agree: false, btn: "Holidays" }]]);
   }
 
   // ---- No sideways scroll on the Agreement view, phone to wide, light and dark ----
