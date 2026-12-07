@@ -7,8 +7,9 @@
 --
 -- Not created here: the live project also has a Supabase-managed function, public.rls_auto_enable(),
 -- attached to an event trigger named ensure_rls. It comes from the "automatically enable RLS on new tables"
--- option chosen when the project was made. Our migrations do not create, change or remove it, and they do
--- not rely on it: every table below turns row level security on explicitly.
+-- option chosen when the project was made. Our migrations do not create, change or remove it (migration 12 only
+-- revokes EXECUTE on it from the public key and signed-in users), and they do not rely on it: every table below
+-- turns row level security on explicitly.
 
 -- ---------------------------------------------------------------
 -- Who can sign in and edit

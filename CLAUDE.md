@@ -121,7 +121,7 @@ Heather connected the Supabase connector on 2026-11-19, so database changes can 
 
 For any change:
 
-1. Write a new numbered file in `supabase/migrations/` (next is `12_...sql`; 10 is the calendar feed and 11 turns on row level security for two `kt_backup` tables, both run 2026-12-07). Make it safe to re-run (`if not exists`, `create or replace`, `drop ... if exists`). No personal data, no destructive deletes unless Heather explicitly asks.
+1. Write a new numbered file in `supabase/migrations/` (next is `13_...sql`; 10 is the calendar feed, 11 turns on row level security for two `kt_backup` tables and 12 locks down `rls_auto_enable()`, all run 2026-12-07). Make it safe to re-run (`if not exists`, `create or replace`, `drop ... if exists`). No personal data, no destructive deletes unless Heather explicitly asks.
 2. Update `supabase/schema.sql` so it stays the full current picture.
 3. Tell Heather in plain steps: Supabase, then SQL Editor, then New query, paste, Run, and what result she should see.
 4. Ship database changes **before** the code that depends on them, and say so.
