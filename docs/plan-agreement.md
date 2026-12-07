@@ -36,10 +36,10 @@ Watch: Mar 26, 2027 is a weather make-up day. If school is held, `spL` moves to 
 
 ## Open questions
 
-1. Spring break start in Heather's (odd) years. The agreement says 6 p.m. on the last school day. Heather decided on 2026-11-19 that it starts after school in both parents' years, and the calendar still does that. The Agreement page shows the agreement's wording. No effect in 2027 (Heather already has the kids that day). Ask Heather which to follow.
+None. Spring break start in Heather's (odd) years: 6 p.m. on the last school day, per the agreement (Heather's decision, 2026-12-07, live in `v=19`). Brett's years stay after school.
 
 ## Fix list (small, one combined review)
 
-1. `core.js` `handoffTime`: no-school Friday "at 5:30 p.m." (done). Spring break start left as is pending the open question.
+1. `core.js` `handoffTime`: no-school Friday "at 5:30 p.m." (done). Spring break start at 6 p.m. in Heather's years (done, `v=19`).
 2. `core.js` `rotation`: January restart as above (done, tests in `tests/agree.mjs`).
 3. CLAUDE.md: January restart, handoff 5:30 p.m., Agreement page (done).

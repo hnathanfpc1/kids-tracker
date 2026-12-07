@@ -119,6 +119,8 @@ window.KTCore = (() => {
       if (hol && (!prev || prev.key !== hol.key)) {
         if (hol.key === "xm2") return "at 2 p.m.";
         if (hol.key === "sum") return "";
+        // Spring break in Wife's (odd) years starts at 6 p.m. on the last school day (agreement; Heather's decision, 2026-12-07). Husband's years start after school.
+        if (hol.key === "spring" && hol.who === "me") return "at 6 p.m.";
         return school ? "after school" : "";
       }
       if (prev && (!hol || hol.key !== prev.key)) {

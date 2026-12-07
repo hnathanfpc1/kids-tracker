@@ -49,6 +49,12 @@ export function agreeUnitChecks(h, root) {
       ["Jan 14-20 (restart week)", ["2028-01-14", "2028-01-17", "2028-01-20"].map(who), ["me", "me", "me"]], ["Jan 21 (next week)", who("2028-01-21"), "co"],
       ["old rule for Jan 14", old(T("2028-01-14")), "co"], ["no Christmas dates: restartOf is null", s2.restartOf(2030), null]]);
     expectAll(G, "a no-school Friday handoff reads \"at 5:30 p.m.\" (the agreement's time)", [["Fri 2026-10-16 teacher workday", s.handoffTime(T("2026-10-16")), "at 5:30 p.m."]]);
+    // Spring break start: 6 p.m. in Heather's (odd) years, after school in Brett's (even) years. Synthetic 2028 spring, Fri Mar 24 to Mon Apr 3.
+    const b3 = clone(BASE_DB.breaks); b3.find(b => b.year === 2027).data.firstDay = "2027-08-11"; b3.push({ year: 2028, data: { lastDay: "2028-05-26", spL: "2028-03-24", spR: "2028-04-03", school: [] } });
+    const { s: s3 } = schedFor(W, b3);
+    expectAll(G, "spring break start: \"at 6 p.m.\" in Heather's year (Fri Apr 2, 2027) and \"after school\" in Brett's year (Fri Mar 24, 2028, after Heather's Thursday); both end at 6 p.m.", [
+      ["2027 start", s3.handoffTime(T("2027-04-02")), "at 6 p.m."], ["2028 holders Thu/Fri", [s3.scheduled(T("2028-03-23")), s3.scheduled(T("2028-03-24"))], ["me", "co"]],
+      ["2028 start", s3.handoffTime(T("2028-03-24")), "after school"], ["2027 end", s3.handoffTime(T("2027-04-11")), "at 6 p.m."]]);
   }
 
   // ---- The school-year list, tied out to the agreement's rules ----

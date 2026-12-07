@@ -43,7 +43,7 @@ Deploy = push to `main`. GitHub Pages serves the repo root (branch `main`, folde
 
 No build step, no framework, no npm. Plain HTML, CSS and JS.
 
-**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=18`.
+**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=19`.
 
 ## How the schedule works
 
@@ -61,7 +61,7 @@ Holders: `me` (Heather), `co` (Brett), `grandma` (Grandma, Heather's mom), `othe
 
 | Holiday | Rule | Nights |
 |---|---|---|
-| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school in both parents' years (Heather's decision, 2026-11-19; the agreement says 6 p.m. on the last school day in Heather's years, open question as of 2026-12-07) |
+| Spring break | Brett in even years, Heather in odd years | Last school day through the night two days before school resumes (ends 6 p.m. the evening before school, so that night returns to the rotation). Starts after school on the last school day in Brett's years and at 6 p.m. that day in Heather's years, per the agreement (Heather's decision, 2026-12-07, replacing her 2026-11-19 "after school in both years") |
 | Thanksgiving | Brett in odd years, Heather in even years | School dismissal through the night before school resumes |
 | Christmas | Odd years: Heather first part, Brett second. Even years reverse | First part: dismissal through Dec 25 (handoff 2 p.m. Dec 26). Second part: Dec 26 through the night before school resumes |
 | Mother's Day weekend | Heather | Fri, Sat, Sun nights of the 2nd Sunday in May |
