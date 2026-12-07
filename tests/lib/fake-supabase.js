@@ -33,7 +33,7 @@
   var PK = { settings: "id", breaks: "year", swaps: "day", swap_details: "day", share_links: "token", app_users: "email",
     kids: "id", homes: "who", places: "id", teams: "id", events: "id", event_comments: "id", contacts: "who", event_log: "id" };
   var CUSTODY = ["settings", "breaks", "swaps", "swap_details", "share_links", "app_users"];
-  var state = { calls: [], pending: 0, db: db, tokenSeq: 0, idSeq: 0, failNext: (cfg.failNext || []).slice() };
+  var state = { calls: [], pending: 0, db: db, tokenSeq: 0, idSeq: 0, feedSeq: 0, feeds: null, failNext: (cfg.failNext || []).slice() };
   var clone = function (x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); };
   var FAIL = { message: "mock failure" };
   var role = function () { return cfg.role === undefined ? "admin" : cfg.role; };
@@ -249,6 +249,27 @@
           var bad = injected("rpc", name); if (bad) return { data: null, error: bad };
           if (name === "my_role") return { data: session ? role() : null, error: null };
           if (name === "my_who") return { data: session ? who() : null, error: null };
+          if (name === "feed_list" || name === "feed_create" || name === "feed_revoke") {   // migration 10; cfg.feed = "missing" is a database where it has not been run
+            if (cfg.feed === "missing") return { data: null, error: { code: "PGRST202", message: "Could not find the function public." + name + " in the schema cache" } };
+            if (!session || !isEditor()) return { data: null, error: { code: "42501", message: "Not allowed" } };
+            // Migration 10: admin sees and revokes every link, a parent only the ones that parent made (row.owner), at most 3 live per parent and 10 live in all.
+            var F = state.feeds || (state.feeds = clone(cfg.feeds) || []), me = role();
+            var mine = function (x) { return me === "admin" || (x.owner || "admin") === me; };
+            if (name === "feed_list") return { data: clone(F.filter(mine).sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }).map(function (x) { var o = Object.assign({}, x, { by: x.owner || "admin" }); delete o.owner; return o; })), error: null };
+            if (name === "feed_create") {
+              var lbl = String((args && args.p_label) || "").trim();
+              if (!lbl || lbl.length > 60) return { data: null, error: { code: "22023", message: "Give the link a name of 1 to 60 characters" } };
+              var live = F.filter(function (x) { return !x.revoked_at; });
+              if (live.length >= 10 || (me === "parent" && live.filter(function (x) { return x.owner === "parent"; }).length >= 3)) return { data: null, error: { code: "54000", message: "Too many live calendar links. Revoke one first" } };
+              var n = ++state.feedSeq, row = { id: "f0000000-0000-4000-8000-" + String(n).padStart(12, "0"), label: lbl, created_at: "2026-12-07T15:" + String(n % 60).padStart(2, "0") + ":00+00:00", last_used_at: null, revoked_at: null, owner: me };
+              F.push(row);
+              var out = Object.assign({ token: "FakeToken" + String(n).padStart(2, "0") + "x".repeat(32) }, row); delete out.owner;
+              return { data: out, error: null };   // the secret part appears here and in no list
+            }
+            var hit = F.filter(function (x) { return x.id === (args && args.p_id) && !x.revoked_at && mine(x); })[0];
+            if (hit) hit.revoked_at = "2026-12-07T16:00:00+00:00";
+            return { data: !!hit, error: null };
+          }
           if (name === "get_editor_schedule" && cfg.editor !== "missing") {
             if (!session || !isEditor()) return { data: null, error: null };
             var P = window.KTTestPayload, full = P.editor(db, Date.now());

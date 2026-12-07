@@ -36,6 +36,16 @@ window.KTCore = (() => {
   };
   const nthSunday = (y, m, k) => { const f = ymd(y, m, 1); return f + ((7 - wd(f)) % 7) + 7 * (k - 1); };
 
+  // ---------- Reading a family-safe payload (get_schedule, get_editor_schedule, the calendar feed) into the state schedule() reads ----------
+  // Returns { settings, breaks, swaps }. Private notes are never in these payloads, so pnote is always blank.
+  const holderOf = k => (k === "me" || k === "co" || k === "grandma" ? k : "other");
+  function fromPayload(data) {
+    const d = data || {}, s = d.settings || {}, breaks = {}, swaps = new Map();
+    (d.breaks || []).forEach(b => { breaks[b.year] = b.data || {}; });
+    (d.swaps || []).forEach(w => { if (isDate(w.day)) swaps.set(w.day, { date: w.day, had: holderOf(w.had), with: w.caregiver || "", reason: w.reason || "", note: w.note || "", pnote: "", updatedAt: w.updated_at || null }); });
+    return { settings: { myName: s.my_name || "Heather", coName: s.co_name || "Brett", anchor: s.anchor, trackFrom: s.anchor }, breaks, swaps };
+  }
+
   // ---------- The schedule for one page's state ----------
   function schedule(st) {
     const S = () => st.settings;
@@ -159,5 +169,5 @@ window.KTCore = (() => {
   }
 
   return { DAY, pad, toNum, toStr, ymd, wd, yearOf, fmt, isDate, todayNum, thisMonth, SD, range,
-    REASONS, reasonLabel, GRANDMA, famWhy, HOL, nthSunday, schedule };
+    REASONS, reasonLabel, GRANDMA, famWhy, HOL, nthSunday, fromPayload, schedule };
 })();

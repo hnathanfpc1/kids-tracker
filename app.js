@@ -252,10 +252,8 @@
   function applyFamily(data) {
     const s = data.settings || {};
     if (!isDate(s.anchor)) { famMessage("The schedule isn't set up yet."); return false; }
-    st.settings = { myName: s.my_name || "Heather", coName: s.co_name || "Brett", anchor: s.anchor, trackFrom: s.anchor };
-    st.breaks = {}; (data.breaks || []).forEach(b => { st.breaks[b.year] = b.data || {}; });
-    st.swaps = new Map();
-    (data.swaps || []).forEach(w => { if (isDate(w.day)) st.swaps.set(w.day, { date: w.day, had: holderOf(w.had), with: w.caregiver || "", reason: w.reason || "", note: w.note || "", pnote: "", updatedAt: w.updated_at || null }); });
+    const base = window.KTCore.fromPayload(data);   // the same reading the calendar feed uses
+    st.settings = base.settings; st.breaks = base.breaks; st.swaps = base.swaps;
     st.changedAt = data.changed_at || null;
     // The family page only shows shared comments. Drop anything else, the same way pnote is blanked above.
     acts.load({ ...data, comments: (Array.isArray(data.comments) ? data.comments : []).filter(c => c && c.share_family === true) });
@@ -336,7 +334,7 @@
   // ======================================================================
   // ADMIN PAGE
   // ======================================================================
-  let sb = null;
+  let sb = null, feed = null;
   const views = ["vLoading", "vSetup", "vSignin", "vNotAdmin", "vApp"];
   const show = id => { views.forEach(v => { $(v).hidden = v !== id; }); $("topBtns").hidden = id !== "vApp"; $("topSub").hidden = id === "vNotAdmin"; setAdminAgree(false, false); };
   // Admin: the Agreement button swaps the workspace for the agreement view and back.
@@ -421,7 +419,7 @@
     $("previewFam").hidden = !tok; if (tok) $("previewFam").href = famUrl(tok);
     $("newLink").textContent = tok ? "Make a new link" : "Make a link";
   }
-  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); renderAgree(); }
+  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); feed && feed.render(); renderAgree(); }
 
   // Activities and text contacts. Loaded after the schedule so the page never waits on them; if they fail, the page works without them.
   async function loadExtras() {
@@ -432,6 +430,7 @@
     if (res[0]) acts.load(res[0]);
     if (res[1]) st.contacts = res[1];
     if (!$("vApp").hidden) { rebuild(); renderCal("admin"); renderActs("admin"); }
+    if (feed) feed.load();
   }
 
   async function loadAdmin() {
@@ -637,6 +636,7 @@
   async function bootAdmin() {
     if (!CONFIGURED || !window.supabase) return show("vSetup");
     sb = window.KTEditor.client(CFG);
+    feed = window.KTEditor.feedPanel(sb, CFG, { toast, fail, coName: () => S().coName });
     await window.KTEditor.signin(sb, { show, enter });   // sign-in card, sign-in state and both Sign out buttons (editor.js)
     $("pickMe").onclick = () => setPick("me"); $("pickCo").onclick = () => setPick("co"); $("pickGm").onclick = () => setPick("grandma"); $("pickOt").onclick = () => { setPick("other"); $("caregiver").focus(); };
     $("saveDay").onclick = saveDay; $("removeBtn").onclick = removeDay;

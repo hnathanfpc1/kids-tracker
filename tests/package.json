@@ -5,13 +5,17 @@
   "description": "Headless browser checks for Kids Tracker. Test tooling only, never shipped with the site.",
   "type": "module",
   "scripts": {
-    "test": "node run.mjs",
+    "test": "node run.mjs && node feed.mjs && node feed-sql.mjs",
+    "test:feed": "node feed.mjs",
+    "test:feed-sql": "node feed-sql.mjs",
+    "sync:feed": "cp ../core.js ../supabase/functions/_shared/core.js && cp ../acts.js ../supabase/functions/_shared/acts.js",
     "baseline": "node run.mjs --update",
     "shots:before": "node run.mjs --shots=before",
     "shots:after": "node run.mjs --shots=after",
     "check:cdn": "node real-cdn.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
     "playwright-core": "1.65.1"
   }
 }

@@ -110,5 +110,62 @@ window.KTEditor = (() => {
     $("txtScrim").hidden = false;
   }
 
-  return { client, signin, recipients, openText, GRANDMA_LABEL, ORDER };
+  // ---------- Calendar feed panel (admin.html and activities.html use the same element ids: feedT, feedStatus, feedList, feedNew, ...) ----------
+  // Read-only .ics links for named people. The page only ever holds a link's secret part for the moment it is made: it is shown in one
+  // box, cleared by "I've copied it", and never written to the list, to storage or to a log. opts: toast, fail, coName() for "made by" on the admin list.
+  function feedPanel(sb, cfg, opts) {
+    const { toast, fail } = opts;
+    let feeds = null, asking = null;
+    const K = () => window.KTActs;
+    const stamp = iso => `${K().stampDay(iso)}, ${K().stampTime(iso)}`;
+    function render() {
+      const live = Array.isArray(feeds) ? feeds.filter(x => !x.revoked_at) : [];
+      $("feedStatus").textContent = feeds === false ? "Not set up" : live.length ? live.length + (live.length === 1 ? " link on" : " links on") : "Off";
+      $("feedMake").disabled = feeds === false; $("feedName").disabled = feeds === false;
+      $("feedList").innerHTML = feeds === false ? `<li class="hint" style="margin:0">The calendar feed needs one database step first (migration 10). Until it is run, links can't be made here.</li>`
+        : (feeds || []).map(x => {
+          const by = x.by === "parent" && opts.coName ? ` by ${opts.coName()}` : "";
+          const when = x.revoked_at ? `Made ${K().stampDay(x.created_at)}${by}. Revoked ${K().stampDay(x.revoked_at)}.` : `Made ${K().stampDay(x.created_at)}${by}. ${x.last_used_at ? "Last opened " + stamp(x.last_used_at) + "." : "Never opened."}`;
+          const ask = asking === x.id ? `<div class="ask"><span>Stop ${esc(x.label)}'s link? Their calendar stops updating.</span><button class="btn danger" type="button" data-feed-yes="${esc(x.id)}">Revoke</button><button class="link-btn" type="button" data-feed-no="1">Cancel</button></div>` : "";
+          return `<li class="feed-row${x.revoked_at ? " off" : ""}"><span class="fl">${esc(x.label)}</span><span class="fm">${esc(when)}</span>${x.revoked_at || ask ? "" : `<span class="fa"><button class="link-btn" type="button" data-feed-ask="${esc(x.id)}">Revoke</button></span>`}${ask}</li>`;
+        }).join("");
+    }
+    // A database where migration 10 has not run says so (false). Any other failure keeps what the page already had.
+    async function load() {
+      try { const r = await sb.rpc("feed_list"); feeds = r.error ? (/PGRST202|42883/.test(r.error.code || "") ? false : (feeds || [])) : r.data; } catch (e) { feeds = feeds || []; }
+      render();
+    }
+    async function make() {
+      const name = $("feedName").value.trim();
+      if (!name) { toast("Type a name for the link."); $("feedName").focus(); return; }
+      try {
+        const { data, error } = await sb.rpc("feed_create", { p_label: name }); if (error) throw error;
+        $("feedNewFor").textContent = `Link for ${data.label}`;
+        $("feedUrl").textContent = `${String(cfg.url).replace(/\/+$/, "")}/functions/v1/feed/${data.token}.ics`;
+        $("feedNew").hidden = false; $("feedName").value = "";
+        await load(); toast("Link ready. Copy it now.");
+      } catch (e) { fail("make the calendar link", e); }
+    }
+    function done() { $("feedUrl").textContent = ""; $("feedNew").hidden = true; }
+    async function copy() {
+      const text = $("feedUrl").textContent; if (!text) return;
+      try { await navigator.clipboard.writeText(text); toast("Link copied. Paste it into the calendar now."); }
+      catch (e) { const r = document.createRange(); r.selectNodeContents($("feedUrl")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Link selected. Copy it from here."); }
+    }
+    async function revoke(id) {
+      try { const { error } = await sb.rpc("feed_revoke", { p_id: id }); if (error) throw error; asking = null; await load(); toast("Link revoked. It stops working on the next refresh."); }
+      catch (e) { fail("revoke the link", e); }
+    }
+    $("feedMake").onclick = make; $("feedCopy").onclick = copy; $("feedDone").onclick = done;
+    $("feedName").addEventListener("keydown", e => { if (e.key === "Enter") make(); });
+    $("feedList").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.feedAsk) { asking = b.dataset.feedAsk; render(); }
+      else if (b.dataset.feedNo) { asking = null; render(); }
+      else if (b.dataset.feedYes) revoke(b.dataset.feedYes);
+    });
+    return { load, render };
+  }
+
+  return { client, signin, recipients, openText, feedPanel, GRANDMA_LABEL, ORDER };
 })();

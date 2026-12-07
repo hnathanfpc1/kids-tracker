@@ -133,6 +133,15 @@ header.top p { margin: 4px 0 0; color: var(--muted); }
 .share code { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .share ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.88rem; }
 .status-on { color: var(--co); font-weight: 700; }
+.feed .field input[type=text] { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.feed-new { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); }
+.feed .feed-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; color: var(--ink); }
+.feed-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+.feed-row .fl { font-weight: 600; }
+.feed-row .fm { grid-column: 1; color: var(--muted); font-size: 0.84rem; }
+.feed-row .fa { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 8px; align-items: center; }
+.feed-row.off .fl, .feed-row.off .fm { color: var(--muted); text-decoration: line-through; text-decoration-color: transparent; }
+.feed-row .ask { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.86rem; }
 
 /* Family page */
 .fam-head p { margin: 4px 0 0; color: var(--muted); }

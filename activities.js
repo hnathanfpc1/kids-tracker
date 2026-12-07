@@ -24,7 +24,7 @@
   const sched = window.KTCore.schedule(st);
   const acts = K.create(sched, S);
   const A = () => acts.data;
-  let sb = null, entering = false;
+  let sb = null, feed = null, entering = false;
 
   // ---------- Small helpers ----------
   let tT;
@@ -95,6 +95,7 @@
       const parent = role !== "admin";
       $("backBtn").hidden = parent; $("pageSwitch").hidden = !parent;
       $("topBtns").classList.toggle("pagenav", parent); $("signOut").classList.toggle("quiet", parent);
+      $("feedPanel").hidden = !parent; if (parent) feed.load();
       render(); openFromHash();
     } catch (e) { fail("load activities", e); show("vSignin"); }
     finally { entering = false; }
@@ -878,6 +879,7 @@
     if (!CONFIGURED || !window.supabase) return show("vSetup");
     wire();
     sb = E.client(CFG);
+    feed = E.feedPanel(sb, CFG, { toast, fail });   // Brett (parent) makes and revokes his own calendar links here; the admin page has the full list
     await E.signin(sb, { show, enter });
   }
   boot();

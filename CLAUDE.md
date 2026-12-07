@@ -56,6 +56,7 @@ Deploy = push to `main`. GitHub Pages serves the repo root (branch `main`, folde
 | `style.css` | Shared styles. Color tokens on `:root` with dark mode blocks |
 | `config.js` | Public config only: Supabase URL and publishable key. No phone numbers (removed 2026-11-20, still in git history) |
 | `supabase/schema.sql`, `supabase/migrations/` | Full structure with no personal data; every future change is a new numbered file |
+| `supabase/functions/feed/` | Calendar feed Edge Function (deployed 2026-12-07 with JWT checking off; source in this repo. Send files through a deploy tool without backslash-u escapes, which get altered): `index.ts` (Deno entry), `handler.js` (request handling), `build.js` (the .ics text). `supabase/functions/_shared/` holds byte copies of `core.js` and `acts.js` (run `npm run sync:feed` in `tests/` after editing either; a test fails on drift). Plan: `docs/plan-calendar-feed.md`. Steps: `supabase/migrations/RUN-10.md` |
 | `_config.yml` | GitHub Pages exclude list. Nothing else goes in it |
 | `tests/`, `docs/` | Test tooling and goldens; plans, mockups and reference docs. Neither is part of the site |
 
@@ -63,7 +64,7 @@ Per-file detail is in `docs/file-map.md`.
 
 No build step, no framework, no npm. Plain HTML, CSS and JS.
 
-**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=20`.
+**Cache busting is required.** Every HTML file loads its shared files with `?v=N`: `index.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `app.js` (and, as the signed-in home only, `editor.js` at the same `?v=` taken from the `app.js` tag); `admin.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `agree.js`, `editor.js`, `app.js`; `activities.html` loads `style.css`, `config.js`, `core.js`, `acts.js`, `editor.js`, `import.js`, `activities.js`. GitHub Pages caches for 10 minutes, and a phone once got stuck on an old `app.js`. Whenever you change any of those files, bump `N` everywhere in all three HTML files. Current value: `v=22`.
 
 ## How the schedule works
 
@@ -104,6 +105,7 @@ The `breaks.data` JSON shape is in `docs/schedule-rules.md`. **The 2027-28 schoo
 - The family page never reads tables. It calls `public.get_schedule(p_token)`, a `security definer` function granted to `anon`, which returns data only if the token is active. It returns settings (names, anchor), `changed_at`, breaks, and swaps with `caregiver`, `reason`, shared `note` and `updated_at`, plus activities for a rolling window (7 days back, 60 ahead): `window`, `kids`, `places`, `teams`, `events`, shared `comments` and `log` summaries. **It must never return `pnote`, `track_from`, totals, `ical_url`, phone numbers, home addresses, `lat`/`lng`, unshared comments or the log's before and after detail.**
 - A second role, `parent` (Brett's sign-in, added on 2026-11-22 and pinned to his account), may edit activities only. It must never be able to read or change `settings`, `breaks`, `swaps`, `swap_details`, `share_links` or `app_users`. Signed-in editors read the schedule through `public.get_editor_schedule()`, which returns the same family-safe custody data. `my_role()` was hardened by migration 09 on 2026-11-21. **The Supabase checklist in `supabase/migrations/RUN-09.md` stays in force (public sign-ups off, confirm email on, secure email change on, only the Email provider, expected account count, which is 3 as of 2026-11-22). Any further sign-in row follows the same file: Heather creates the account herself in the dashboard, and the row is added with the statement there, which pins it to that account.**
 - The signed-in home on `index.html` (no `k=` in the link) reads only `my_role()` and `get_editor_schedule()`, never a table. The family link path must never load supabase-js or `editor.js`, start a sign-in session, or pass its token to the sign-in flow. The pinned supabase-js address and integrity value appear in all three HTML files and must stay identical (a test checks this).
+- **Calendar feed (migration 10 and the `feed` Edge Function are live in the database project as of 2026-12-07, no links made yet):** `feed_tokens` stores only a SHA-256 hash of each link, has RLS on, no policy and no grant to `anon` or `authenticated`. Only the feed Edge Function (service role) and `feed_create`, `feed_list` and `feed_revoke` touch it. Those three allow `admin` and `parent` (Heather's decision, 2026-12-07: Brett makes his own link): a parent sees and revokes only links he made (`owner = auth.uid()`), may hold at most 3 live links, and still never reads `feed_tokens`, settings, breaks, swaps or `app_users`; admin sees and revokes all, 10 live in total. `feed_open` and `kt_feed_payload` are service-role only; the payload has no comments and no change log. The link is the only auth, so an unknown and a revoked link get the same plain 404. The feed shows Brett's view (kids' names, places, addresses, times, notes) from 30 days back to 12 months ahead, wider than the family link, and a subscribed copy lives in his calendar app and outlives a revoke. Never add `pnote`, totals, phone numbers, home addresses, ids or tokens to it.
 - The publishable key in `config.js` is meant to be public. **Never commit the secret (service_role) key, a share token, or any SQL that contains Heather's data.** The repo is public.
 - Verified: anon requests to tables get "permission denied"; a fake token gets `null`.
 
@@ -119,7 +121,7 @@ Heather connected the Supabase connector on 2026-11-19, so database changes can 
 
 For any change:
 
-1. Write a new numbered file in `supabase/migrations/` (next is `10_...sql`). Make it safe to re-run (`if not exists`, `create or replace`, `drop ... if exists`). No personal data, no destructive deletes unless Heather explicitly asks.
+1. Write a new numbered file in `supabase/migrations/` (next is `12_...sql`; 10 is the calendar feed and 11 turns on row level security for two `kt_backup` tables, both run 2026-12-07). Make it safe to re-run (`if not exists`, `create or replace`, `drop ... if exists`). No personal data, no destructive deletes unless Heather explicitly asks.
 2. Update `supabase/schema.sql` so it stays the full current picture.
 3. Tell Heather in plain steps: Supabase, then SQL Editor, then New query, paste, Run, and what result she should see.
 4. Ship database changes **before** the code that depends on them, and say so.
@@ -143,7 +145,7 @@ For any change:
 
 **Calendar markers:** background color = who has the kids that night. ⇄ badge plus outline = switched from the schedule. ★ = holiday schedule. Gray band at the bottom = no school ("No school" on wide screens; "NS" on phones, where the legend reads "No school (NS)"; Heather's decision, 2026-11-23, replacing "Off"). ½ = half day. On phones, names collapse to initials.
 
-Screen-by-screen behavior (family page, Brett's page, "what's new", admin page, logging a change, "Text an update") is in `docs/product-decisions.md`, moved out of this file on 2026-12-07 with no wording changes. Read it before changing those screens. Two rules to keep in mind: nothing is ever sent automatically, and there is no shared or subscribed calendar feed.
+Screen-by-screen behavior (family page, Brett's page, "what's new", admin page, logging a change, "Text an update") is in `docs/product-decisions.md`, moved out of this file on 2026-12-07 with no wording changes. Read it before changing those screens. Two rules to keep in mind: nothing is ever sent automatically, and there is no shared calendar feed for the family (the one exception is Brett's own read-only subscribed feed, see the Calendar feed rule in the security model).
 
 ## Working with Heather
 

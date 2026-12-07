@@ -58,6 +58,7 @@ import { ACTS_LIB, actsStaticChecks, activityChecks } from "./acts.mjs";
 import { importUnitChecks, importPageChecks } from "./import.mjs";
 import { parentChecks } from "./parent.mjs";
 import { homeChecks } from "./home.mjs";
+import { feedUiChecks } from "./feed-ui.mjs";
 import { layoutChecks } from "./layout.mjs";
 import { agreeUnitChecks, agreePageChecks } from "./agree.mjs";
 
@@ -644,8 +645,11 @@ function staticChecks() {
   const strip = f => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   const actsSrc = strip("acts.js"), edSrc = strip("editor.js");
   const actsBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/supabase|\bsb\.(?:from|rpc)\(/i, "the database"], [/sessionStorage/, "sessionStorage"], [/\.innerHTML\s*=/, "writes to the page itself (it should only return HTML)"]].filter(([re]) => re.test(actsSrc)).map(([, l]) => `acts.js uses ${l}`);
-  const edBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/\bsb\.(?:from|rpc)\(/, "a table or function call"]].filter(([re]) => re.test(edSrc)).map(([, l]) => `editor.js uses ${l}`);
-  check("static", "acts.js sets window.KTActs and only reads and draws (no network, no database calls); editor.js sets window.KTEditor and makes no table or function calls",
+  // editor.js may call only the three calendar feed functions (the shared feed panel on admin.html and, for Brett, activities.html); never a table, never any other function.
+  const edRpcs = [...edSrc.matchAll(/\bsb\.rpc\(\s*"([^"]+)"/g)].map(m => m[1]), edRpcAll = (edSrc.match(/\bsb\.rpc\(/g) || []).length;
+  const edBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/\bsb\.from\(/, "a table call"]].filter(([re]) => re.test(edSrc)).map(([, l]) => `editor.js uses ${l}`)
+    .concat(edRpcAll !== edRpcs.length || edRpcs.some(n => !["feed_list", "feed_create", "feed_revoke"].includes(n)) ? [`editor.js calls a function other than feed_list, feed_create, feed_revoke: ${edRpcs.join(", ")}`] : []);
+  check("static", "acts.js sets window.KTActs and only reads and draws (no network, no database calls); editor.js sets window.KTEditor and calls no table and no function except the three calendar feed ones",
     /window\.KTActs\s*=/.test(actsSrc) && /window\.KTEditor\s*=/.test(edSrc) && !actsBad.length && !edBad.length, [...actsBad, ...edBad]);
   // The unused code sign-in step was removed in Phase 0. It must not come back half-wired.
   const leftovers = ["admin.html", "index.html", "activities.html", "app.js", "core.js", "editor.js", "activities.js"].flatMap(f => [[/codeStep/, "codeStep"], [/verifyCode/, "verifyCode"], [/verifyOtp/, "verifyOtp"], [/id="code"/, 'id="code"'], [/\$\("code"\)/, '$("code")'], [/for="code"/, 'for="code"']]
@@ -1142,7 +1146,7 @@ async function main() {
         ["wrong password: what was sent", wrong.calls, [{ auth: "signInWithPassword", email: "admin@example.test" }]],
         ["wrong password: message and view", [wrong.msg, wrong.shown], ["That email and password didn't match. Check them and try again.", ["vSignin"]]],
         ["right password: first call", right.calls[0], { auth: "signInWithPassword", email: "admin@example.test" }],
-        ["right password: then the role check, the five table reads, and (after the page shows) activities and text contacts", right.calls.slice(1).map(c => c.rpc || `${c.table}.${c.op}`), ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select"]],
+        ["right password: then the role check, the five table reads, and (after the page shows) activities, text contacts and the calendar feed list", right.calls.slice(1).map(c => c.rpc || `${c.table}.${c.op}`), ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select", "feed_list"]],
         ["right password: view", right.shown, ["vApp"]]]);
       const stray = s.errors.filter(e => !sriRefusal(e));
       check("sign-in", "no console errors anywhere in the sign-in flow (empty link, link sent, wrong password, signed in)", !stray.length, stray);
@@ -1338,6 +1342,9 @@ async function main() {
 
     // ---- One address for Brett: the signed-in home on index.html with no k=. In tests/home.mjs ----
     await homeChecks({ ...H, captureFamily, SB_PINNED, SB_SHA384, T30 });
+
+    // ---- Calendar feed section on the admin page. In tests/feed-ui.mjs ----
+    await feedUiChecks(H);
 
     // ---- Layout and navigation slice (switch, two columns, NS, empty days). In tests/layout.mjs ----
     await layoutChecks(H);

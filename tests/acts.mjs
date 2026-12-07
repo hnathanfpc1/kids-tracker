@@ -508,7 +508,7 @@ export async function activityChecks(h) {
     check("acts admin", "admin page with a kid, activities, handoffs in range and recent switches: the Activities panel renders (read only) with no console error, and the header has an Activities button to activities.html",
       g.panel.shown && g.panel.days.length === 6 && g.panel.editButtons === 0 && !g.errors.length && g.button && g.button.shown && g.button.href === "activities.html" && g.button.text === "Activities",
       [JSON.stringify(g.button), `panel shown ${g.panel.shown}, ${g.panel.days.length} days, ${g.panel.editButtons} edit controls`, ...g.errors]);
-    expectAll("acts admin", "admin load reads the custody tables, then get_editor_schedule and contacts", [["calls", g.calls, ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select"]]]);
+    expectAll("acts admin", "admin load reads the custody tables, then get_editor_schedule, contacts and feed_list", [["calls", g.calls, ["my_role", "settings.select", "breaks.select", "swaps.select", "swap_details.select", "share_links.select", "get_editor_schedule", "contacts.select", "feed_list"]]]);
     const strip = days => days.map(d => ({ date: d.date, chip: d.chip, handoff: d.handoff, events: d.events.map(e => ({ id: e.id, go: e.go, gear: e.gear, title: e.title })) }));
     expectAll("acts admin", "admin Activities panel (Next 30 days) and December markers match the family page day for day (who has the kids, handoffs, pack lists, times, gear)", [
       ["panel", strip(g.panelMonth.days), strip(fam1.p.days)], ["markers", g.marksDec.map(c => c.dots), fam1.m.map(c => c.dots)]]);
@@ -735,8 +735,8 @@ export async function activityChecks(h) {
     r.serverSet = serverSetHits(all);
     await close(s);
     const body = "Kids Tracker: Brett commented on Ava and Max's Basketball game on Sat, Dec 5 at 10:00 a.m.:\n\"Angie, tip-off moved to 10:15.\"";
-    expectAll("activities page", "as parent (Brett): reads only my_role, get_editor_schedule and contacts; contacts are read only; Delete only on his own comments; tag choices are Heather and Angie", [
-      ["load", r.loadCalls, ["my_role", "get_editor_schedule", "contacts.select"]], ["Back to schedule is hidden for a parent (the page switch replaces it)", r.lists.back, false],
+    expectAll("activities page", "as parent (Brett): reads only my_role, get_editor_schedule and contacts, plus his own calendar link list (feed_list); contacts are read only; Delete only on his own comments; tag choices are Heather and Angie", [
+      ["load", r.loadCalls, ["my_role", "get_editor_schedule", "contacts.select", "feed_list"]], ["Back to schedule is hidden for a parent (the page switch replaces it)", r.lists.back, false],
       ["contacts read only", [r.lists.contactInputs, r.lists.contactSave, r.lists.contactRows], [[], false, ["Brett +15555550102", "Heather +15555550103", "Angie (Grandma) 5555550101"]]],
       ["Delete on Brett's own comment only", r.e10, ["Delete", null]], ["tags", r.tags, ["Heather", "Angie"]]]);
     expectAll("activities page", "parent tags Angie: Angie checked, Brett (signed in) shown but off, and the link is activities.html#e= (a parent never has the family link)", [
