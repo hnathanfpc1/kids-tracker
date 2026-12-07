@@ -39,11 +39,19 @@ export async function sha256Hex(text) {
 }
 
 // ---------- Text rules (RFC 5545 sections 3.1 and 3.3.11) ----------
-const text = v => String(v == null ? "" : v)
-  .replace(/\r\n|\r/g, "\n")
-  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
-  .replace(/[\u0080-\u009F\u2028\u2029]/g, " ")   // C1 controls and the Unicode line and paragraph separators: some readers split lines on them
-  .replace(/\\/g,"\\\\").replace(/[;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
+// Control characters are dropped and C1 controls and the Unicode line and paragraph separators (8232, 8233) become spaces, because some readers split
+// lines on them. Written with character codes, not escapes: a backslash-u sequence can be altered when this file is sent through a deploy tool.
+const clean = s => {
+  let o = "";
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c <= 8 || c === 11 || c === 12 || (c >= 14 && c <= 31) || c === 127) continue;
+    o += (c >= 128 && c <= 159) || c === 8232 || c === 8233 ? " " : ch;
+  }
+  return o;
+};
+const text = v => clean(String(v == null ? "" : v).replace(/\r\n|\r/g, "\n"))
+  .replace(/\\/g, "\\\\").replace(/[;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
 // Lines are folded at 75 octets (UTF-8), never inside a character. A continuation line starts with one space.
 function fold(line) {
   const enc = new TextEncoder();

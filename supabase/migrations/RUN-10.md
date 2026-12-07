@@ -2,7 +2,7 @@
 
 Plan on about fifteen minutes. **Order: file 10 first, then deploy the Edge Function, then make the link.** The admin page's Calendar feed section shows "Not set up" until 10 has run, and the feed address answers 404 until the function is deployed. Nothing on the live schedule, family link or Activities page changes.
 
-Nothing here is done yet. The branch is `feature/calendar-feed` and it is not merged or deployed.
+**Status, 2026-12-07:** steps 1 to 3 are done on the live project (run through the Supabase connector at Heather's request): migration 10 after a rolled-back dry run, then the `feed` Edge Function with JWT checking off. The live check showed RLS on, 0 policies, 5 functions, no access for the public key or signed-in users to the table, and a plain 404 for an unknown link. No links exist yet. A real link has not been fetched live. The admin and Activities page sections are on branch `feature/calendar-feed` and are not live until it is merged to `main`.
 
 ## What 10 does, in plain words
 
