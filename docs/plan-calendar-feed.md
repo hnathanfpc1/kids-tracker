@@ -19,5 +19,5 @@ Heather's request, 2026-12-07: Brett subscribes from his work calendar. A static
 ## Open items for Heather
 
 - Run migration 10 and deploy the function (see `supabase/migrations/RUN-10.md`).
-- Test-only dependency: the database tests use PGlite (PostgreSQL in WebAssembly). It is not in `tests/package.json`; say yes and it is added as a dev dependency.
+- Test-only dependency: the database tests use PGlite (PostgreSQL in WebAssembly), added to `tests/package.json` as a dev dependency on Heather's OK (2026-12-07).
 - Whether Brett's employer allows subscribing to outside calendars is not known.

@@ -7,8 +7,7 @@
      - an unknown link and a revoked link get the same answer (null); a live one stamps last_used_at and counts toward the limit
      - kt_feed_payload returns the editor view with no private notes, calendar links, coordinates or home addresses
      - the whole chain (create, fetch through the real handler, revoke, fetch again) works end to end
-   PGlite is NOT in tests/package.json (new dependencies need Heather's OK). Point the test at a copy of it:
-       KT_PGLITE_DIR=/path/to/node_modules/@electric-sql/pglite node feed-sql.mjs
+   PGlite is a dev dependency in tests/package.json (npm install in the tests folder). KT_PGLITE_DIR can point at another copy.
    Nothing here touches the real Supabase project. Test data is the made-up fixtures in tests/fixtures. */
 import fs from "node:fs";
 import path from "node:path";
