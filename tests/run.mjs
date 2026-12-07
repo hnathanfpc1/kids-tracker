@@ -645,8 +645,11 @@ function staticChecks() {
   const strip = f => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   const actsSrc = strip("acts.js"), edSrc = strip("editor.js");
   const actsBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/supabase|\bsb\.(?:from|rpc)\(/i, "the database"], [/sessionStorage/, "sessionStorage"], [/\.innerHTML\s*=/, "writes to the page itself (it should only return HTML)"]].filter(([re]) => re.test(actsSrc)).map(([, l]) => `acts.js uses ${l}`);
-  const edBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/\bsb\.(?:from|rpc)\(/, "a table or function call"]].filter(([re]) => re.test(edSrc)).map(([, l]) => `editor.js uses ${l}`);
-  check("static", "acts.js sets window.KTActs and only reads and draws (no network, no database calls); editor.js sets window.KTEditor and makes no table or function calls",
+  // editor.js may call only the three calendar feed functions (the shared feed panel on admin.html and, for Brett, activities.html); never a table, never any other function.
+  const edRpcs = [...edSrc.matchAll(/\bsb\.rpc\(\s*"([^"]+)"/g)].map(m => m[1]), edRpcAll = (edSrc.match(/\bsb\.rpc\(/g) || []).length;
+  const edBad = [[/\bfetch\s*\(|XMLHttpRequest/, "a network call"], [/\bsb\.from\(/, "a table call"]].filter(([re]) => re.test(edSrc)).map(([, l]) => `editor.js uses ${l}`)
+    .concat(edRpcAll !== edRpcs.length || edRpcs.some(n => !["feed_list", "feed_create", "feed_revoke"].includes(n)) ? [`editor.js calls a function other than feed_list, feed_create, feed_revoke: ${edRpcs.join(", ")}`] : []);
+  check("static", "acts.js sets window.KTActs and only reads and draws (no network, no database calls); editor.js sets window.KTEditor and calls no table and no function except the three calendar feed ones",
     /window\.KTActs\s*=/.test(actsSrc) && /window\.KTEditor\s*=/.test(edSrc) && !actsBad.length && !edBad.length, [...actsBad, ...edBad]);
   // The unused code sign-in step was removed in Phase 0. It must not come back half-wired.
   const leftovers = ["admin.html", "index.html", "activities.html", "app.js", "core.js", "editor.js", "activities.js"].flatMap(f => [[/codeStep/, "codeStep"], [/verifyCode/, "verifyCode"], [/verifyOtp/, "verifyOtp"], [/id="code"/, 'id="code"'], [/\$\("code"\)/, '$("code")'], [/for="code"/, 'for="code"']]

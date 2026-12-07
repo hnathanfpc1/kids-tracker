@@ -25,7 +25,6 @@
     day: null, pick: null, draft: null,
     changedAt: null, seen: null,   // family page: when the schedule last changed / when this phone last looked
     contacts: null,                // admin only: rows from the contacts table, for the text sheet
-    feeds: null, feedAsk: null,    // admin only: calendar feed links from feed_list() (false = not available yet), and the link being asked about
     logFilter: "all", logAll: false,   // family page: Recent changes filter
   };
   const S = () => st.settings;
@@ -335,7 +334,7 @@
   // ======================================================================
   // ADMIN PAGE
   // ======================================================================
-  let sb = null;
+  let sb = null, feed = null;
   const views = ["vLoading", "vSetup", "vSignin", "vNotAdmin", "vApp"];
   const show = id => { views.forEach(v => { $(v).hidden = v !== id; }); $("topBtns").hidden = id !== "vApp"; $("topSub").hidden = id === "vNotAdmin"; setAdminAgree(false, false); };
   // Admin: the Agreement button swaps the workspace for the agreement view and back.
@@ -420,46 +419,7 @@
     $("previewFam").hidden = !tok; if (tok) $("previewFam").href = famUrl(tok);
     $("newLink").textContent = tok ? "Make a new link" : "Make a link";
   }
-  // Calendar feed: read-only .ics links for named people. The page only ever holds a link's secret part for the moment it is made.
-  const feedStamp = iso => `${window.KTActs.stampDay(iso)}, ${window.KTActs.stampTime(iso)}`;
-  function renderFeed() {
-    const f = st.feeds, live = Array.isArray(f) ? f.filter(x => !x.revoked_at) : [];
-    $("feedStatus").textContent = f === false ? "Not set up" : live.length ? live.length + (live.length === 1 ? " link on" : " links on") : "Off";
-    $("feedMake").disabled = f === false; $("feedName").disabled = f === false;
-    $("feedList").innerHTML = f === false ? `<li class="hint" style="margin:0">The calendar feed needs one database step first (migration 10). Until it is run, links can't be made here.</li>`
-      : (f || []).map(x => {
-        const when = x.revoked_at ? `Made ${window.KTActs.stampDay(x.created_at)}. Revoked ${window.KTActs.stampDay(x.revoked_at)}.` : `Made ${window.KTActs.stampDay(x.created_at)}. ${x.last_used_at ? "Last opened " + feedStamp(x.last_used_at) + "." : "Never opened."}`;
-        const ask = st.feedAsk === x.id ? `<div class="ask"><span>Stop ${esc(x.label)}'s link? Their calendar stops updating.</span><button class="btn danger" type="button" data-feed-yes="${esc(x.id)}">Revoke</button><button class="link-btn" type="button" data-feed-no="1">Cancel</button></div>` : "";
-        return `<li class="feed-row${x.revoked_at ? " off" : ""}"><span class="fl">${esc(x.label)}</span><span class="fm">${esc(when)}</span>${x.revoked_at || ask ? "" : `<span class="fa"><button class="link-btn" type="button" data-feed-ask="${esc(x.id)}">Revoke</button></span>`}${ask}</li>`;
-      }).join("");
-  }
-  async function loadFeeds() {
-    // A database where migration 10 has not run says so (false). Any other failure keeps what the page already had.
-    try { const r = await sb.rpc("feed_list"); st.feeds = r.error ? (/PGRST202|42883/.test(r.error.code || "") ? false : (st.feeds || [])) : r.data; } catch (e) { st.feeds = st.feeds || []; }
-    renderFeed();
-  }
-  async function makeFeed() {
-    const name = $("feedName").value.trim();
-    if (!name) { toast("Type who the link is for."); $("feedName").focus(); return; }
-    try {
-      const { data, error } = await sb.rpc("feed_create", { p_label: name }); if (error) throw error;
-      $("feedNewFor").textContent = `Link for ${data.label}`;
-      $("feedUrl").textContent = `${String(CFG.url).replace(/\/+$/, "")}/functions/v1/feed/${data.token}.ics`;
-      $("feedNew").hidden = false; $("feedName").value = "";
-      await loadFeeds(); toast("Link ready. Copy it now.");
-    } catch (e) { fail("make the calendar link", e); }
-  }
-  function doneFeed() { $("feedUrl").textContent = ""; $("feedNew").hidden = true; }
-  async function copyFeed() {
-    const text = $("feedUrl").textContent; if (!text) return;
-    try { await navigator.clipboard.writeText(text); toast("Link copied. Paste it into the calendar now."); }
-    catch (e) { const r = document.createRange(); r.selectNodeContents($("feedUrl")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Link selected. Copy it from here."); }
-  }
-  async function revokeFeed(id) {
-    try { const { error } = await sb.rpc("feed_revoke", { p_id: id }); if (error) throw error; st.feedAsk = null; await loadFeeds(); toast("Link revoked. It stops working on the next refresh."); }
-    catch (e) { fail("revoke the link", e); }
-  }
-  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); renderFeed(); renderAgree(); }
+  function renderAdmin() { rebuild(); renderCal("admin"); renderActs("admin"); renderTotals(); renderLog(); renderHol(); renderShare(); feed && feed.render(); renderAgree(); }
 
   // Activities and text contacts. Loaded after the schedule so the page never waits on them; if they fail, the page works without them.
   async function loadExtras() {
@@ -470,7 +430,7 @@
     if (res[0]) acts.load(res[0]);
     if (res[1]) st.contacts = res[1];
     if (!$("vApp").hidden) { rebuild(); renderCal("admin"); renderActs("admin"); }
-    loadFeeds();
+    if (feed) feed.load();
   }
 
   async function loadAdmin() {
@@ -676,6 +636,7 @@
   async function bootAdmin() {
     if (!CONFIGURED || !window.supabase) return show("vSetup");
     sb = window.KTEditor.client(CFG);
+    feed = window.KTEditor.feedPanel(sb, CFG, { toast, fail, coName: () => S().coName });
     await window.KTEditor.signin(sb, { show, enter });   // sign-in card, sign-in state and both Sign out buttons (editor.js)
     $("pickMe").onclick = () => setPick("me"); $("pickCo").onclick = () => setPick("co"); $("pickGm").onclick = () => setPick("grandma"); $("pickOt").onclick = () => { setPick("other"); $("caregiver").focus(); };
     $("saveDay").onclick = saveDay; $("removeBtn").onclick = removeDay;
@@ -687,14 +648,6 @@
     $("addSchool").onclick = () => { st.draft.school.push({ s: "", e: "", t: "off", l: "" }); renderDraft(); };
     $("addSum").onclick = () => { st.draft.sum.push({ start: "", who: st.draft.sum.filter(s => s.who === "me").length < 2 ? "me" : "co" }); renderDraft(); };
     $("copyLink").onclick = copyLink; $("offLink").onclick = turnOff;
-    $("feedMake").onclick = makeFeed; $("feedCopy").onclick = copyFeed; $("feedDone").onclick = doneFeed;
-    $("feedName").addEventListener("keydown", e => { if (e.key === "Enter") makeFeed(); });
-    $("feedList").addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.feedAsk) { st.feedAsk = b.dataset.feedAsk; renderFeed(); }
-      else if (b.dataset.feedNo) { st.feedAsk = null; renderFeed(); }
-      else if (b.dataset.feedYes) revokeFeed(b.dataset.feedYes);
-    });
     $("newLink").onclick = () => { if (st.link) $("newLinkConfirm").hidden = false; else makeLink(); };
     $("newLinkYes").onclick = makeLink; $("newLinkNo").onclick = () => { $("newLinkConfirm").hidden = true; };
     document.addEventListener("input", e => {

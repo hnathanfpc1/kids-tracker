@@ -2,7 +2,8 @@
  "loadCalls": [
   "my_role",
   "get_editor_schedule",
-  "contacts.select"
+  "contacts.select",
+  "feed_list"
  ],
  "lists": {
   "teams": [

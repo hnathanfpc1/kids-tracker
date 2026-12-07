@@ -28,7 +28,7 @@ Branch `feature/calendar-feed`. Not run yet. Steps and checks are in `RUN-10.md`
 
 | # | File | What it does | Run in the live project? |
 |---|---|---|---|
-| 10 | `10_calendar_feed.sql` | Table `feed_tokens` (owner, label, created_at, last_used_at, revoked_at, SHA-256 hash of the link, rate limit counters). Row level security on, no policy, nothing granted to the public key or signed-in users. Admin-only `feed_create(label)` (makes the link from 32 random bytes and returns it once), `feed_list()`, `feed_revoke(id)`. Service-role-only `feed_open(hash, limit, window)` and `kt_feed_payload(from, to)`. No existing table, rule, trigger or function is changed | No |
+| 10 | `10_calendar_feed.sql` | Table `feed_tokens` (owner, label, created_at, last_used_at, revoked_at, SHA-256 hash of the link, rate limit counters). Row level security on, no policy, nothing granted to the public key or signed-in users. `feed_create(label)` (makes the link from 32 random bytes and returns it once), `feed_list()`, `feed_revoke(id)`, for admin (all links) and parent (his own links only, 3 live at most). Service-role-only `feed_open(hash, limit, window)` and `kt_feed_payload(from, to)`. No existing table, rule, trigger or function is changed | No |
 
 ## Activities (Phase 1)
 

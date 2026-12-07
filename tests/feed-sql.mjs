@@ -85,6 +85,7 @@ async function as(role, sub, sql, params = []) {
   } catch (e) { return { error: String(e.message || e) }; }
   finally { await db.exec("reset role"); }
 }
+const SECRET = /^[A-Za-z0-9_-]{43}$/;
 const denied = r => !!r.error && /permission denied|not allowed/i.test(r.error);
 
 // ---------- structure ----------
@@ -115,11 +116,12 @@ for (const [what, sql, params] of [
   ["kt_feed_payload", "select public.kt_feed_payload(null, null)", []],
 ]) { const r = await as("anon", "", sql, params); truthy(`anon: ${what} is denied`, denied(r), JSON.stringify(r)); }
 
-// ---------- signed in, but not an admin: denied ----------
+// ---------- signed in with no role: denied. A parent is allowed the three link functions (below) but never the table or the service functions ----------
+for (const [what, sql] of [["feed_create", "select public.feed_create('x')"], ["feed_list", "select public.feed_list()"], ["feed_revoke", `select public.feed_revoke('${ADMIN}')`]])
+  truthy(`an account with no role: ${what} is denied`, denied(await as("authenticated", NOBODY, sql)), "");
 for (const [who, sub] of [["parent", PARENT], ["an account with no role", NOBODY]]) {
-  for (const [what, sql] of [["feed_create", "select public.feed_create('x')"], ["feed_list", "select public.feed_list()"], [`feed_revoke`, `select public.feed_revoke('${ADMIN}')`]])
-    truthy(`${who}: ${what} is denied`, denied(await as("authenticated", sub, sql)), "");
   truthy(`${who}: reading feed_tokens directly is denied`, denied(await as("authenticated", sub, "select * from public.feed_tokens")), "");
+  truthy(`${who}: writing feed_tokens directly is denied`, denied(await as("authenticated", sub, `update public.feed_tokens set revoked_at = null`)) && denied(await as("authenticated", sub, `insert into public.feed_tokens (owner, label, token_hash) values ('${sub}', 'x', repeat('a', 64))`)), "");
   truthy(`${who}: feed_open and kt_feed_payload are denied`, denied(await as("authenticated", sub, "select public.feed_open(repeat('a', 64), 5, 60)")) && denied(await as("authenticated", sub, "select public.kt_feed_payload(null, null)")), "");
 }
 truthy("even an admin cannot read feed_tokens directly (only the functions and the service role can)", denied(await as("authenticated", ADMIN, "select * from public.feed_tokens")), "");
@@ -143,7 +145,7 @@ const second = (await as("authenticated", ADMIN, "select public.feed_create('Bac
 truthy("two links are different", second.token !== made.token && second.id !== made.id);
 {
   const l = (await as("authenticated", ADMIN, "select public.feed_list() as l")).rows[0].l;
-  eq("feed_list shows id, label, created_at, last_used_at, revoked_at and nothing else", Object.keys(l[0]).sort(), ["created_at", "id", "label", "last_used_at", "revoked_at"]);
+  eq("feed_list shows id, label, created_at, last_used_at, revoked_at and who made it, nothing else", Object.keys(l[0]).sort(), ["by", "created_at", "id", "label", "last_used_at", "revoked_at"]);
   truthy("feed_list holds neither a link nor a hash", !JSON.stringify(l).includes(made.token) && !JSON.stringify(l).includes(crypto.createHash("sha256").update(made.token).digest("hex")));
   eq("newest first, both live, never used", [l.map(x => x.label), l.map(x => x.last_used_at), l.map(x => x.revoked_at)], [["Backup", "Brett"], [null, null], [null, null]]);
 }
@@ -174,6 +176,32 @@ truthy("opening stamps last_used_at", (await db.query("select last_used_at from 
   const l = (await as("authenticated", ADMIN, "select public.feed_list() as l")).rows[0].l;
   truthy("feed_list shows the revoked link with its revoked_at", l.find(x => x.id === second.id).revoked_at != null);
   eq("revoking frees a slot under the ten-link limit", /Too many/.test((await as("authenticated", ADMIN, "select public.feed_create('after revoke')")).error || ""), false);
+}
+
+// ---------- parent (Brett) makes, sees and revokes his own links ----------
+{
+  await db.query("update public.feed_tokens set revoked_at = now() where revoked_at is null");
+  const adminLink = (await as("authenticated", ADMIN, "select public.feed_create('Heather phone') as r")).rows[0].r;
+  const mine = (await as("authenticated", PARENT, "select public.feed_create(' Work calendar ') as r")).rows?.[0]?.r;
+  truthy("parent: feed_create works and returns a 43 character secret once", mine && SECRET.test(mine.token) && mine.label === "Work calendar", JSON.stringify(mine));
+  const row = (await db.query("select owner, token_hash from public.feed_tokens where id = $1", [mine.id])).rows[0];
+  eq("the owner is the parent's account and only the hash is stored", [row.owner, row.token_hash], [PARENT, crypto.createHash("sha256").update(mine.token).digest("hex")]);
+  const pl = (await as("authenticated", PARENT, "select public.feed_list() as l")).rows[0].l;
+  eq("parent: feed_list shows only the parent's own links, with no secret, hash or other person's link", [pl.map(x => x.label), Object.keys(pl[0]).sort(), JSON.stringify(pl).includes(mine.token), JSON.stringify(pl).includes(adminLink.id)], [["Work calendar"], ["by", "created_at", "id", "label", "last_used_at", "revoked_at"], false, false]);
+  await db.query("update public.feed_tokens set created_at = created_at - interval '1 hour' where id = $1", [adminLink.id]);   // the test runs inside one transaction, so now() ties; space them so "newest first" is testable
+  const al = (await as("authenticated", ADMIN, "select public.feed_list() as l")).rows[0].l;
+  eq("admin: feed_list shows both, newest first, with who made each", al.filter(x => x.revoked_at == null).map(x => [x.label, x.by]), [["Work calendar", "parent"], ["Heather phone", "admin"]]);
+  eq("parent: revoking the admin's link does nothing (false, the same as no such link)", (await as("authenticated", PARENT, "select public.feed_revoke($1) as r", [adminLink.id])).rows[0].r, false);
+  eq("and the admin's link still opens", (await open(adminLink.token)).label, "Heather phone");
+  eq("parent: revoking a made-up id is false too", (await as("authenticated", PARENT, "select public.feed_revoke('99999999-9999-4999-8999-999999999999') as r")).rows[0].r, false);
+  eq("admin can revoke the parent's link", (await as("authenticated", ADMIN, "select public.feed_revoke($1) as r", [mine.id])).rows[0].r, true);
+  eq("and it then opens to null", await open(mine.token), null);
+  const own = []; for (let i = 0; i < 4; i++) own.push((await as("authenticated", PARENT, "select public.feed_create($1) as r", ["P" + i])).error || "ok");
+  eq("a parent can have 3 live links of their own: the 4th is refused", own.map(x => /Too many/.test(x) ? "refused" : x), ["ok", "ok", "ok", "refused"]);
+  truthy("and that does not stop the admin making one", !(await as("authenticated", ADMIN, "select public.feed_create('Heather again') as r")).error, "");
+  const p2 = (await as("authenticated", PARENT, "select public.feed_list() as l")).rows[0].l.find(x => x.label === "P0");
+  eq("parent: revoking their own link works", (await as("authenticated", PARENT, "select public.feed_revoke($1) as r", [p2.id])).rows[0].r, true);
+  truthy("parent: a label of 61 characters or none is refused", !!(await as("authenticated", PARENT, "select public.feed_create($1)", ["x".repeat(61)])).error && !!(await as("authenticated", PARENT, "select public.feed_create('')")).error, "");
 }
 
 // ---------- the real payload ----------

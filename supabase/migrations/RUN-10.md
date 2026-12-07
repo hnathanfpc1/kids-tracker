@@ -8,7 +8,7 @@ Nothing here is done yet. The branch is `feature/calendar-feed` and it is not me
 
 - Adds one table, `feed_tokens`: one row per calendar link (who it is for, when it was made, when it was last opened, when it was revoked). The link itself is **not stored**, only a one-way fingerprint of it (SHA-256), so reading the table cannot rebuild a working link.
 - Nobody can read that table directly, not the public key and not you signed in. Only the Edge Function (with the service role) and four small functions can.
-- Three admin-only functions for the admin page: make a link (returns the secret part once), list links (no secret), revoke a link.
+- Three functions for the admin page and Brett's Activities page: make a link (returns the secret part once), list links (no secret), revoke a link. Heather sees and revokes all links. Brett sees and revokes only his own and can hold 3 live links.
 - Two service-only functions for the Edge Function: open a link by its fingerprint (stamps last-used, counts requests for a rate limit) and read the schedule and activities for a date range.
 - Changes no existing table, rule, trigger or function. Safe to run twice. No schedule data is touched.
 
@@ -61,7 +61,11 @@ Check it. An unknown link must give a plain 404 with the words "Not found":
 curl -i https://ycckqkbtwncidyejtvil.supabase.co/functions/v1/feed/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ics
 ```
 
-## Step 4: make Brett's link
+## Step 4: Brett makes his own link (or you make one for him)
+
+**Easiest: Brett does it.** He signs in on the tracker's plain address, opens **Activities**, scrolls to **Calendar feed** at the bottom, types a name (for example Work calendar), clicks **Make link**, clicks **Copy**, pastes it into his calendar (Step 5), then clicks "I've copied it". He sees only the links he made and can revoke them. He can hold 3 live links at a time. You see all links, and which ones Brett made, on your admin page and can revoke any of them.
+
+**Or you make one for him:**
 
 1. Open the admin page, find **Calendar feed** (right column, under Family link).
 2. Type **Brett** in "Make a link for" and click **Make link**.
@@ -82,7 +86,7 @@ Uncertain: his employer may block subscribing to outside calendars. If the optio
 
 ## Revoke a link
 
-Admin page, Calendar feed, **Revoke** next to the name, then **Revoke** to confirm. The link answers 404 from the next request. His calendar app keeps showing the last events it downloaded until it refreshes and finds the link gone. Uncertain how each app treats that; if he should lose the events at once, ask him to remove the subscribed calendar.
+Brett: Activities, Calendar feed, **Revoke** next to the link. You: admin page, Calendar feed, **Revoke** next to the name, then **Revoke** to confirm. The link answers 404 from the next request. His calendar app keeps showing the last events it downloaded until it refreshes and finds the link gone. Uncertain how each app treats that; if he should lose the events at once, ask him to remove the subscribed calendar.
 
 ## Things to know before you give it to anyone
 

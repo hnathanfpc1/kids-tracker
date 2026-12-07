@@ -89,4 +89,49 @@ export async function feedUiChecks(h) {
     const a = await panel(s);
     check(G, `375px ${dark ? "dark" : "light"}: no horizontal scroll with the list showing`, a.scrollW <= a.winW && a.rows.length === 3, `${a.scrollW} > ${a.winW}`);
   }
+
+  // ---- 5. Brett (parent) on the Activities page: his own links only ----
+  const PSEED = [
+    { id: "f0000000-0000-4000-8000-0000000000b1", label: "Work laptop", created_at: "2026-12-02T15:00:00+00:00", last_used_at: null, revoked_at: null, owner: "parent" },
+    { id: "f0000000-0000-4000-8000-0000000000b2", label: "Heather's phone", created_at: "2026-12-03T15:00:00+00:00", last_used_at: null, revoked_at: null, owner: "admin" },
+  ];
+  {
+    const s = await open("activities", "calendar feed: parent makes his own link", { at: h.T19, fake: { role: "parent", feeds: PSEED } }), p = s.page;
+    const a = await panel(s);
+    expectAll(G, "a parent sees the section on the Activities page and only the link that parent made", [["shown", a.shown, true], ["status", a.status, "1 link on"], ["labels", a.rows.map(r => r.label), ["Work laptop"]], ["list call", (await takeCalls(s)).filter(c => c.rpc === "feed_list").length > 0, true]]);
+    check(G, "his own list does not say who made it", !/ by /.test(a.rows[0].meta), a.rows[0].meta);
+    await takeCalls(s);
+    await p.fill("#feedName", "Outlook"); await p.click("#feedMake"); await settle(s);
+    const calls = await takeCalls(s), b = await panel(s), m = /\/feed\/(.{43})\.ics$/.exec(b.url);
+    expectAll(G, "making a link calls feed_create then feed_list and shows the link once", [["calls", calls.map(c => c.rpc), ["feed_create", "feed_list"]], ["args", calls[0].args, { p_label: "Outlook" }], ["box", [b.box, b.boxFor], [true, "Link for Outlook"]], ["rows", b.rows.map(r => r.label), ["Outlook", "Work laptop"]]]);
+    check(G, "the secret is in the page only in the one box", !!m && b.bodyText.split(m[1]).length === 2);
+    await p.click("#feedDone"); await settle(s);
+    check(G, "I've copied it clears it", !(await panel(s)).bodyText.includes(m[1]));
+    await p.click('[data-feed-ask="f0000000-0000-4000-8000-0000000000b1"]'); await p.click('[data-feed-yes="f0000000-0000-4000-8000-0000000000b1"]'); await settle(s);
+    const r = await panel(s);
+    check(G, "he can revoke his own link", r.status === "1 link on" && r.rows.find(x => x.label === "Work laptop").off === true);
+    check(G, "no console errors", s.errors.filter(e => !/integrity/.test(e)).length === 0, s.errors.join(" | "));
+  }
+  {
+    const live3 = [1, 2, 3].map(n => ({ id: "f0000000-0000-4000-8000-0000000000c" + n, label: "L" + n, created_at: "2026-12-0" + n + "T15:00:00+00:00", last_used_at: null, revoked_at: null, owner: "parent" }));
+    const s = await open("activities", "calendar feed: parent at the limit", { at: h.T19, expectErrors: true, fake: { role: "parent", feeds: live3 } }), p = s.page;
+    await p.fill("#feedName", "One more"); await p.click("#feedMake"); await settle(s);
+    const b = await panel(s), toast = await p.evaluate(() => document.getElementById("toast").textContent);
+    check(G, "a fourth live link is refused with a plain message and no link is shown", b.box === false && /Too many live calendar links/.test(toast) && b.rows.length === 3, toast);
+  }
+  {
+    const s = await open("activities", "calendar feed: admin does not see it on Activities", { at: h.T19, fake: { role: "admin", feeds: PSEED } });
+    const a = await panel(s);
+    check(G, "an admin on the Activities page has no feed section and loads no feed list", a.shown === false && (await takeCalls(s)).filter(c => c.rpc === "feed_list").length === 0);
+  }
+  {
+    const s = await open("admin", "calendar feed: admin sees who made a link", { at: h.T19, fake: { feeds: PSEED } });
+    const a = await panel(s);
+    expectAll(G, "the admin list shows all links and names the parent as the maker of his", [["labels", a.rows.map(r => r.label), ["Heather's phone", "Work laptop"]], ["Brett's", /^Made Dec 2 by Brett\. Never opened\.$/.test(a.rows[1].meta), true], ["Heather's", a.rows[0].meta, "Made Dec 3. Never opened."]]);
+  }
+  {
+    const s = await open("activities", "calendar feed: parent phone", { at: h.T19, mobile: true, dark: true, fake: { role: "parent", feeds: PSEED } });
+    const a = await panel(s);
+    check(G, "375px dark: no horizontal scroll on the Activities page with the feed section", a.scrollW <= a.winW, `${a.scrollW} > ${a.winW}`);
+  }
 }

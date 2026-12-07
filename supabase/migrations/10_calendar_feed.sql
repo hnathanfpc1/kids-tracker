@@ -6,7 +6,9 @@
 --      Only its SHA-256 hash is, so a database read cannot rebuild a working link.
 --   2. Row level security is on and there is no policy, no grant for the public key and no grant for signed-in users.
 --      The only readers are the four functions below and the Edge Function (service role).
---   3. Three admin-only functions for the admin page: feed_create(label), feed_list(), feed_revoke(id).
+--   3. Three functions for the admin page and the parent's Activities page: feed_create(label), feed_list(), feed_revoke(id).
+--      Admin can make, see and revoke every link. A parent (Brett) can make links for himself (3 live at most), sees only
+--      his own and can revoke only his own. Nobody else can call them. A parent never reads the table itself.
 --      The link is made here, in the database, from 32 random bytes (pgcrypto), and handed back once.
 --      Nothing keeps it. feed_list() never returns a link or a hash.
 --   4. Two functions that only the Edge Function (service role) can run:
@@ -50,24 +52,27 @@ alter table public.feed_tokens enable row level security;
 revoke all on public.feed_tokens from public, anon, authenticated;
 
 -- ---------------------------------------------------------------
--- Admin page: make a link. Returns the link's secret part ONCE. 43 URL-safe characters (32 random bytes).
--- Admin only. At most 10 live links at a time.
+-- Make a link. Returns the link's secret part ONCE. 43 URL-safe characters (32 random bytes).
+-- Admin (Heather) or parent (Brett): each makes links for themselves. At most 10 live links in all, and a parent
+-- at most 3 live links of their own, so a parent cannot use up the admin's room.
 -- ---------------------------------------------------------------
 create or replace function public.feed_create(p_label text)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, extensions as $$
 declare
+  v_role  text := public.my_role();
   v_label text := btrim(coalesce(p_label, ''));
   v_token text;
   v_id    uuid;
   v_at    timestamptz;
 begin
-  if public.my_role() is distinct from 'admin' then
+  if v_role is null or v_role not in ('admin', 'parent') then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
   if char_length(v_label) not between 1 and 60 then
     raise exception 'Give the link a name of 1 to 60 characters' using errcode = '22023';
   end if;
-  if (select count(*) from public.feed_tokens where revoked_at is null) >= 10 then
+  if (select count(*) from public.feed_tokens where revoked_at is null) >= 10
+     or (v_role = 'parent' and (select count(*) from public.feed_tokens where revoked_at is null and owner = auth.uid()) >= 3) then
     raise exception 'Too many live calendar links. Revoke one first' using errcode = '54000';
   end if;
   v_token := translate(encode(gen_random_bytes(32), 'base64'), '+/=', '-_');   -- '=' is dropped: translate has no third replacement
@@ -81,37 +86,45 @@ revoke execute on function public.feed_create(text) from public, anon;
 grant  execute on function public.feed_create(text) to authenticated;
 
 -- ---------------------------------------------------------------
--- Admin page: list the links. No secret, no hash. Admin only.
+-- List links. No secret, no hash. Admin sees every link, with who made it ('admin' or 'parent', null if that person
+-- is no longer on the sign-in list). A parent sees only the links they made.
 -- ---------------------------------------------------------------
 create or replace function public.feed_list()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  v_role text := public.my_role();
 begin
-  if public.my_role() is distinct from 'admin' then
+  if v_role is null or v_role not in ('admin', 'parent') then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
   return (select coalesce(jsonb_agg(jsonb_build_object(
             'id', f.id, 'label', f.label, 'created_at', f.created_at,
-            'last_used_at', f.last_used_at, 'revoked_at', f.revoked_at)
+            'last_used_at', f.last_used_at, 'revoked_at', f.revoked_at,
+            'by', (select a.role from public.app_users a where a.user_id = f.owner))
           order by f.created_at desc, f.id), '[]'::jsonb)
-          from public.feed_tokens f);
+          from public.feed_tokens f
+          where v_role = 'admin' or f.owner = auth.uid());
 end
 $$;
 revoke execute on function public.feed_list() from public, anon;
 grant  execute on function public.feed_list() to authenticated;
 
 -- ---------------------------------------------------------------
--- Admin page: revoke a link. Takes effect on the next request (the feed's one-hour cache is in the calendar app).
--- Returns true when a live link was revoked. Admin only.
+-- Revoke a link. Takes effect on the next request (the feed's one-hour cache is in the calendar app).
+-- Admin can revoke any link. A parent can revoke only a link they made (any other id gives false, the same as no such link).
+-- Returns true when a live link was revoked.
 -- ---------------------------------------------------------------
 create or replace function public.feed_revoke(p_id uuid)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare
-  v_n integer;
+  v_role text := public.my_role();
+  v_n    integer;
 begin
-  if public.my_role() is distinct from 'admin' then
+  if v_role is null or v_role not in ('admin', 'parent') then
     raise exception 'Not allowed' using errcode = '42501';
   end if;
-  update public.feed_tokens set revoked_at = now() where id = p_id and revoked_at is null;
+  update public.feed_tokens set revoked_at = now()
+    where id = p_id and revoked_at is null and (v_role = 'admin' or owner = auth.uid());
   get diagnostics v_n = row_count;
   return v_n > 0;
 end
