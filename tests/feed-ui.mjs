@@ -90,6 +90,14 @@ export async function feedUiChecks(h) {
     check(G, `375px ${dark ? "dark" : "light"}: no horizontal scroll with the list showing`, a.scrollW <= a.winW && a.rows.length === 3, `${a.scrollW} > ${a.winW}`);
   }
 
+  // ---- 4b. The home page link "Get a calendar link" lands on Activities#feed and brings the section into view ----
+  {
+    const s = await open("activities", "calendar feed: opened from the home page link", { at: h.T19, hash: "#feed", fake: { role: "parent", feeds: [] } }), p = s.page;
+    await p.waitForTimeout(400);
+    const v = await p.evaluate(() => { const r = document.getElementById("feedPanel").getBoundingClientRect(); return { shown: !document.getElementById("feedPanel").hidden, scrolled: scrollY > 0, inView: r.top < innerHeight && r.bottom > 0 }; });
+    expectAll(G, "#feed on the Activities page scrolls the Calendar feed section into view for a parent", [["shown", v.shown, true], ["in view", v.inView, true], ["the page scrolled down to it", v.scrolled, true]]);
+  }
+
   // ---- 5. Brett (parent) on the Activities page: his own links only ----
   const PSEED = [
     { id: "f0000000-0000-4000-8000-0000000000b1", label: "Work laptop", created_at: "2026-12-02T15:00:00+00:00", last_used_at: null, revoked_at: null, owner: "parent" },

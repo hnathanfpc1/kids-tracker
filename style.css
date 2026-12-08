@@ -433,3 +433,7 @@ a.btn.primary { color: var(--bg); }
   .ag-hdr + .ag-r { border-top: 1px solid var(--line); }
 }
 .ag-plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Signed-in home: one quiet line under the page switch pointing a parent to the Calendar feed section on Activities */
+.feedlink { flex: 1 0 100%; margin: 2px 0 0; }
+.feedlink a { font-weight: 600; }

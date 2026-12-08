@@ -71,6 +71,7 @@ export async function homeChecks(h) {
     return { signin: vis($("vSignin")), content: vis($("famContent")), msgShown: vis($("famMsg")), msg: vis($("famMsg")) ? norm($("famMsgText").textContent) : "",
       msgBtns: vis($("famMsg")) ? [...$("famMsgBtns").querySelectorAll("button")].filter(vis).map(b => norm(b.textContent)) : [],
       homeBtns: vis($("homeBtns")) ? [...$("homeBtns").children].filter(vis).flatMap(b => b.tagName === "NAV" ? [...b.children].filter(vis).map(a => `${norm(a.textContent)}${a.getAttribute("aria-current") === "page" ? " (current)" : " -> " + a.getAttribute("href")}`) : [`${norm(b.textContent)}${b.getAttribute("href") ? " -> " + b.getAttribute("href") : ""}`]) : [],
+      feedLink: vis($("homeFeed")) ? norm($("homeFeed").textContent) + " -> " + $("homeFeed").querySelector("a").getAttribute("href") : "",
       gridCells: $("fGrid") ? $("fGrid").querySelectorAll(".day").length : 0, headClass: $("famHead").className, url: location.pathname + location.hash };
   });
   const pwIn = async (s, pw = "correct-test-password") => { await s.page.locator("#email").fill("brett@example.test"); await s.page.locator("#password").fill(pw); await s.page.locator("#pwSignIn").click(); };
@@ -87,7 +88,7 @@ export async function homeChecks(h) {
     check(G, "family link (k=TOKEN): zero requests to the supabase-js CDN or editor.js, no supabase or KTEditor object, no executable supabase script tag", !s.cdn.length && !s.reqs.some(x => /editor\.js/.test(x)) && !d.sb && !d.editor && !d.scripts.length,
       [`cdn: ${s.cdn.join(", ") || "none"}`, `same-origin requests: ${s.reqs.join(", ")}`, JSON.stringify({ ...d, vis: undefined })]);
     expectAll(G, "family link: shows the schedule, no sign-in card, the switch has only Schedule | Holidays (no Activities, no Sign out), header is not in home mode, one get_schedule call with the token", [
-      ["content", st.content, true], ["signin card", st.signin, false], ["buttons", st.homeBtns, ["Schedule (current)", "Holidays -> #v=agree"]], ["head class", st.headClass, "fam-head"], ["family calls", s.famCalls.map(c => c.body && c.body.p_token), ["TESTTOKEN"]], ["errors", errs(s), []]]);
+      ["content", st.content, true], ["signin card", st.signin, false], ["buttons", st.homeBtns, ["Schedule (current)", "Holidays -> #v=agree"]], ["head class", st.headClass, "fam-head"], ["no calendar feed link on the family link", st.feedLink, ""], ["family calls", s.famCalls.map(c => c.body && c.body.p_token), ["TESTTOKEN"]], ["errors", errs(s), []]]);
     // Same capture the family goldens cover, kept for the comparison with the home below.
     r.famBase = (await captureFamily(s)).out;
     await close(s);
@@ -126,6 +127,7 @@ export async function homeChecks(h) {
     const st = await state(s);
     expectAll(G, "parent signed in: lands on the family view with the Schedule | Activities | Holidays switch (Schedule current, Activities -> activities.html) and Sign out in the header, no sign-in card, no message", [
       ["content", st.content, true], ["signin", st.signin, false], ["msg", st.msgShown, false], ["buttons", st.homeBtns, ["Schedule (current)", "Activities -> activities.html", "Holidays -> #v=agree", "Sign out"]], ["head class", st.headClass, "fam-head home"], ["errors", errs(s), []]]);
+    expectAll(G, "parent signed in: a quiet line under the switch links to the Calendar feed section on Activities", [["feed link", st.feedLink, "Want this schedule in your work calendar? Get a calendar link -> activities.html#feed"]]);
     // Month by month and every holiday day sheet, same capture as the family link
     const cap = await captureFamily(s, { privacyMarks: [PNOTE_MARK, ...BASE_DB.share_links.map(l => l.token), "#k=", "k=TESTTOKEN"] });
     r.homeBase = cap.out;
