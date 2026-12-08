@@ -246,7 +246,7 @@
   function famMessage(text, retry) {
     $("famMsgText").textContent = text; $("famMsg").hidden = false; $("famContent").hidden = true; $("famAgree").hidden = true;
     $("famMsgBtns").hidden = !HOME || text === LOADING; $("famRetry").hidden = !retry;
-    $("homeBtns").hidden = true;
+    $("homeBtns").hidden = true; $("homeFeed").hidden = true;
   }
   // Fills the page from a family-safe payload (get_schedule on the family link, get_editor_schedule on the home). Returns false when a message was shown instead.
   function applyFamily(data) {
@@ -258,7 +258,7 @@
     // The family page only shows shared comments. Drop anything else, the same way pnote is blanked above.
     acts.load({ ...data, comments: (Array.isArray(data.comments) ? data.comments : []).filter(c => c && c.share_family === true) });
     lastLoad = Date.now();
-    $("famMsg").hidden = true; $("homeBtns").hidden = false; $("navActs").hidden = !HOME; $("signOut").hidden = !HOME;
+    $("famMsg").hidden = true; $("homeBtns").hidden = false; $("navActs").hidden = !HOME; $("signOut").hidden = !HOME; $("homeFeed").hidden = !HOME;
     $("famContent").hidden = famView === "agree"; $("famAgree").hidden = famView !== "agree";
     renderFamily(); showFamView();
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -286,7 +286,7 @@
   // Same view as the family link, read only through get_editor_schedule(). supabase-js and editor.js load only here, never on the family link.
   const homeShow = id => {
     $("vSignin").hidden = id !== "vSignin"; $("vApp").hidden = id === "vSignin";
-    if (id === "vSignin") { $("famMsg").hidden = true; $("famContent").hidden = true; $("famAgree").hidden = true; $("homeBtns").hidden = true; }
+    if (id === "vSignin") { $("famMsg").hidden = true; $("famContent").hidden = true; $("famAgree").hidden = true; $("homeBtns").hidden = true; $("homeFeed").hidden = true; }
   };
   const addScript = (src, attrs) => new Promise((ok, no) => {
     const el = document.createElement("script"); Object.assign(el, attrs || {}); el.src = src;   // integrity and crossOrigin first, then the address

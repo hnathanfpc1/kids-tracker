@@ -582,6 +582,7 @@
   // ---------- A link from a text: activities.html#e=<id> opens that activity ----------
   function openFromHash() {
     if ($("vApp").hidden) return;
+    if (/^#feed$/.test(location.hash)) { $("feedPanel").scrollIntoView({ block: "start" }); return; }   // the home page "Get a calendar link"
     const m = location.hash.match(/[#&]e=([0-9A-Za-z-]{8,64})/);
     let id = m && m[1], kept = null;
     try { kept = localStorage.getItem("kt-open"); if (kept) localStorage.removeItem("kt-open"); } catch (e) {}
